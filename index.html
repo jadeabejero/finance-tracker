@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com; base-uri 'none'">
+<title>Finance tracker</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --page:#eef1f7; --card:#fff; --ink:#131a2e; --soft:#56607a; --line:#dde2ee;
+  --blue:#2450c8; --hero:#1b3a9c; --hero-soft:#c9d6ff; --cell:#ffffff1a;
+  --sun:#ffc83d; --sun-ink:#2c2000; --in:#0b7350; --bad:#b3261e;
+}
+@media (prefers-color-scheme:dark){:root{
+  --page:#0e1322; --card:#182036; --ink:#eaeefa; --soft:#a3adc8; --line:#2c3653;
+  --blue:#86a6ff; --hero:#20398a; --in:#5fd3a6; --bad:#ff9a91;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:24px 20px 64px}
+h1,h2,p{margin:0}
+h1{font-size:1rem;font-weight:600}
+h2{font-size:1.15rem;font-weight:700}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.soft{color:var(--soft);font-size:.9rem}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:transparent;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:600}
+button:hover{border-color:var(--blue)}
+button.main{background:var(--blue);border-color:var(--blue);color:var(--card)}
+button.plain{border-color:transparent;color:var(--blue);padding:8px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--page)}
+/* Safari ignores min-height on a native select, so draw the arrow here. */
+select{appearance:none;-webkit-appearance:none;padding-right:32px;background:var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237d88a6' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+label{display:block;font-size:.88rem;font-weight:600;color:var(--soft)}
+label[hidden]{display:none}
+label input,label select{margin-top:4px;color:var(--ink);font-weight:500}
+
+.hero{background:var(--hero);color:#fff;border-radius:20px;padding:26px 28px 22px}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hero button{border-color:#ffffff55}
+.hero button:hover{border-color:#fff}
+.sums{display:flex;flex-wrap:wrap;gap:20px 64px;align-items:flex-end;margin:10px 0 26px}
+.big{font-size:clamp(2.6rem,7vw,4.4rem);font-weight:700;line-height:1.05;letter-spacing:-.02em}
+.mid{font-size:1.9rem;font-weight:700;line-height:1.15}
+.wallets{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:8px;font-size:1.05rem}
+.hero .soft{color:var(--hero-soft)}
+.days{display:grid;grid-template-columns:repeat(15,minmax(62px,1fr));gap:4px;overflow-x:auto;list-style:none;margin:0;padding:4px}
+.days li{background:var(--cell);border-radius:8px;padding:8px 7px;min-height:88px;font-size:.78rem;line-height:1.25}
+.days b{display:block;font-size:1.15rem}
+.days .today{outline:2px solid #fff}
+.days .pay{background:var(--sun);color:var(--sun-ink)}
+.days i{display:block;font-style:normal;font-weight:600;margin-top:3px;overflow-wrap:anywhere}
+
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;margin-top:18px;align-items:start}
+.col{display:grid;gap:18px;min-width:0}
+section{background:var(--card);border-radius:16px;padding:22px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wide{grid-column:1/-1}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0}
+.rows .what{flex:1;min-width:0;overflow-wrap:anywhere}
+.rows strong{display:block;font-weight:600}
+.plus{color:var(--in)}
+.late{color:var(--bad);font-weight:600}
+.bar{height:10px;border-radius:0 4px 4px 0;background:var(--blue);min-width:3px;margin-top:5px}
+.total{display:flex;justify-content:space-between;border-top:2px solid var(--line);padding-top:12px;font-weight:700}
+#chart{position:relative}
+#chart svg{display:block;width:100%;height:230px;touch-action:pan-y}
+#chart text{fill:var(--soft);font-size:12px}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--card);padding:6px 10px;border-radius:8px;font-size:.85rem;white-space:nowrap}
+#tip[hidden]{display:none}
+.assume{display:flex;align-items:center;gap:10px;margin-top:10px}
+.assume input{width:110px;margin:0}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.scroll{max-height:260px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
+th,td{text-align:left;padding:7px 4px;border-top:1px solid var(--line)}th:nth-child(n+3),td:nth-child(n+3){text-align:right}
+dialog{border:0;border-radius:16px;padding:24px;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0a1020a6}
+dialog h2{margin-bottom:14px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.danger{color:var(--bad);margin-right:auto}
+[hidden]{display:none!important}
+#lock{max-width:400px;margin:8vh auto 0;padding:24px 20px}
+#lock h1{font-size:1.5rem;font-weight:700;margin-bottom:16px}
+#lock form{display:grid;gap:14px}
+#lockError{color:var(--bad);font-weight:600}
+#lockError:empty{display:none}
+#sync{margin-bottom:10px}
+footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:20px}
+#note{position:fixed;width:max-content;max-width:calc(100vw - 32px);bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-weight:600}
+#note:empty{display:none}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}main{padding:12px 12px 48px}.hero{padding:20px 16px}section{padding:18px 16px}}
+</style>
+</head>
+<body>
+<div id="lock">
+  <h1>Finance tracker</h1>
+  <form id="lockForm">
+    <input type="text" name="username" value="finance-tracker" autocomplete="username" hidden>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <label id="confirmRow" hidden>Type the new password again<input name="again" type="password" autocomplete="new-password"></label>
+    <label id="tokenRow">GitHub token (needed once on this device)<input name="token" type="password" autocomplete="off"></label>
+    <p id="lockError" role="alert"></p>
+    <button class="main" id="unlock">Unlock</button>
+    <button type="button" class="plain" id="forget">Forget this device</button>
+  </form>
+</div>
+<main hidden>
+  <p class="soft" id="sync" role="status"></p>
+  <div class="hero">
+    <div class="top"><h1>Total money</h1><button id="fix">Correct balance</button></div>
+    <div class="sums">
+      <div><div class="big num" id="balance"></div><div class="wallets" id="wallets"></div></div>
+      <div><div class="mid num" id="safe"></div><p class="soft" id="safeText"></p></div>
+    </div>
+    <ol class="days" id="days" tabindex="0" aria-label="Next 15 days"></ol>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <section>
+        <div class="head"><h2>Add a transaction</h2></div>
+        <form id="add" class="fields">
+          <label>Amount (₱)<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+          <label>Type<select name="kind"><option value="out">Money out</option><option value="in">Money in</option><option value="toCash">GoTyme to Cash</option><option value="toGotyme">Cash to GoTyme</option></select></label>
+          <label class="wide">What was it?<input name="name" maxlength="80" placeholder="Groceries" required></label>
+          <label>Category<select name="cat"></select></label>
+          <label>Wallet<select name="acct"></select></label>
+          <label class="wide">Date<input name="date" type="date" required></label>
+          <button class="main wide">Add transaction</button>
+        </form>
+      </section>
+      <section>
+        <div class="head"><h2>Coming up</h2><span class="soft">Next 31 days</span></div>
+        <ul class="rows" id="upcoming"></ul>
+      </section>
+    </div>
+    <div class="col">
+      <section>
+        <div class="head"><h2>Your balance, next 90 days</h2></div>
+        <div id="chart"></div>
+        <label class="assume">Assume daily spending of ₱<input id="daily" type="number" min="0" step="10"></label>
+        <details><summary>Show as table</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>Amount</th><th>Balance</th></tr></thead><tbody id="table"></tbody></table></div></details>
+      </section>
+      <section>
+        <div class="head"><h2>Pay and bills</h2><button id="newItem">Add item</button></div>
+        <ul class="rows" id="items"></ul>
+        <div class="total"><span>Left in an average month</span><span class="num" id="monthly"></span></div>
+      </section>
+      <section>
+        <div class="head"><h2>History</h2><select id="month" aria-label="Month" style="width:auto"></select></div>
+        <p class="soft" id="monthSum"></p>
+        <ul class="rows" id="cats"></ul>
+        <ul class="rows" id="history"></ul>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <button id="save">Save a backup</button><button id="load">Load a backup</button>
+    <input type="file" id="file" accept=".json" hidden>
+    <button id="newToken">Change token</button><button id="lockNow">Lock</button>
+  </footer>
+</main>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="note" role="status"></div>
+
+<script id="logic">
+const DAY = 864e5
+const iso = t => new Date(t).toISOString().slice(0, 10)
+const addDays = (d, n) => iso(Date.parse(d) + n * DAY)
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY)
+const cents = n => Math.round(n * 100) / 100
+
+const defaults = today => ({ version: 1, startBalance: 0, startDate: today, daily: 0, tx: [], skipped: [], items: [] })
+const amountOf = i => i.usd
+  ? cents(i.usd.rate * i.usd.hours * (i.every === 'm' ? 52 / 12 : i.every / 7) * i.usd.fx)
+  : i.amount
+const perMonth = i => amountOf(i) * (i.every === 'm' ? 1 : 365 / 12 / i.every)
+
+function dueDate(item, n) {
+  if (item.every !== 'm') return addDays(item.first, n * item.every)
+  const [y, m, d] = item.first.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(y, m + n, 0)).getUTCDate()
+  return iso(Date.UTC(y, m - 1 + n, Math.min(d, lastDay)))
+}
+// Scheduled items up to `to` that are not yet paid, received or skipped.
+function pending(s, to) {
+  const done = new Set([...s.skipped, ...s.tx.map(t => t.key)])
+  const out = []
+  for (const item of s.items) {
+    let left = item.left ?? Infinity
+    for (let n = 0, date; left > 0 && (date = dueDate(item, n)) <= to; n++) {
+      const key = item.id + '|' + date
+      if (done.has(key)) continue
+      const amount = cents(Math.min(amountOf(item), left))
+      left = cents(left - amount)
+      out.push({ key, item, date, amount: item.kind === 'in' ? amount : -amount })
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount)
+}
+const balanceOf = s => cents(s.tx.reduce((sum, t) => sum + t.amount, s.startBalance))
+// `move` is money moved from GoTyme to Cash (negative: Cash to GoTyme). Entries with no wallet are GoTyme.
+const cashOf = s => cents(s.tx.reduce((sum, t) => sum + (t.acct === 'cash' ? t.amount : 0) + (t.move || 0), 0))
+const gotymeOf = s => cents(balanceOf(s) - cashOf(s))
+
+// Money free until the next payday: balance less the bills due before it.
+function safeToSpend(s, today) {
+  const list = pending(s, addDays(today, 62))
+  const pay = list.find(p => p.amount > 0 && p.date >= today)
+  const until = pay ? pay.date : addDays(today, 30)
+  const bills = list.filter(p => p.amount < 0 && (p.date < until || p.date < today))
+  const amount = cents(balanceOf(s) + bills.reduce((sum, p) => sum + p.amount, 0))
+  const days = Math.max(1, daysBetween(today, until))
+  return { amount, days, until, hasPay: !!pay, perDay: Math.max(0, amount / days) }
+}
+function forecast(s, today, days) {
+  const list = pending(s, addDays(today, days))
+  let bal = balanceOf(s)
+  const points = [], rows = []
+  for (let n = 0, i = 0; n <= days; n++) {
+    const date = addDays(today, n)
+    if (n) bal = cents(bal - s.daily)
+    for (; i < list.length && list[i].date <= date; i++) {
+      bal = cents(bal + list[i].amount)
+      rows.push({ ...list[i], balance: bal })
+    }
+    points.push({ date, balance: bal })
+  }
+  return { points, rows }
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// Three-way merge. `base` is the last synced state. A value changed here wins; anything else comes from `remote`.
+function merge(base, local, remote) {
+  const pick = (b, l, r) => same(b, l) ? r : l
+  const list = k => {
+    const [b, l, r] = [base, local, remote].map(s => new Map(s[k].map(x => [x.id, x])))
+    return [...new Set([...r.keys(), ...l.keys()])].map(id => pick(b.get(id), l.get(id), r.get(id))).filter(Boolean)
+  }
+  const keys = new Set()
+  return {
+    ...remote,
+    startBalance: pick(base.startBalance, local.startBalance, remote.startBalance),
+    startDate: pick(base.startDate, local.startDate, remote.startDate),
+    daily: pick(base.daily, local.daily, remote.daily),
+    items: list('items'),
+    // The same bill marked paid on two devices counts once.
+    tx: list('tx').filter(t => !t.key || !keys.has(t.key) && keys.add(t.key)),
+    skipped: [...new Set([...remote.skipped, ...local.skipped])].filter(k => !base.skipped.includes(k) || local.skipped.includes(k) && remote.skipped.includes(k)),
+  }
+}
+
+const b64 = bytes => btoa(Array.from(new Uint8Array(bytes), c => String.fromCharCode(c)).join(''))
+const unb64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0))
+const newSalt = () => b64(crypto.getRandomValues(new Uint8Array(16)))
+async function deriveKey(password, salt) {
+  const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: 1000000 }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+async function seal(value, key, salt) {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(value)))
+  return { v: 1, salt, iv: b64(iv), data: b64(data) }
+}
+const unseal = async (box, key) => JSON.parse(new TextDecoder().decode(
+  await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.data))))
+
+function validState(s) {
+  const num = Number.isFinite, day = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d))
+  return !!s && s.version === 1 && num(s.startBalance) && day(s.startDate) && num(s.daily) && s.daily >= 0 &&
+    Array.isArray(s.skipped) && Array.isArray(s.tx) && Array.isArray(s.items) &&
+    s.tx.every(t => t && typeof t.id === 'string' && num(t.amount) && day(t.date) && (t.move == null || num(t.move))) &&
+    s.items.every(i => i && typeof i.id === 'string' && day(i.first) && ['7', '14', 'm'].includes(i.every) &&
+      ['in', 'out'].includes(i.kind) && (i.left == null || num(i.left)) && num(amountOf(i)) && amountOf(i) > 0)
+}
+</script>
+<script>
+const $ = id => document.getElementById(id)
+const KEY = 'finance-vault'
+const FILE = 'https://api.github.com/repos/jadeabejero/finance-tracker/contents/data.json'
+const BRANCH = 'data'
+const MIN_PASSWORD = 16
+const CATS = ['Food', 'Transport', 'Bills', 'Rent', 'Loan', 'Health', 'Shopping', 'Fun', 'Salary', 'Other']
+const FIXED = 'Balance correction'
+const WALLETS = [['gotyme', 'GoTyme'], ['cash', 'Cash']]
+const walletName = t => t.move ? (t.move > 0 ? 'GoTyme to Cash' : 'Cash to GoTyme') : t.acct === 'cash' ? 'Cash' : 'GoTyme'
+const txAmount = t => t.move ? peso(Math.abs(t.move)) : signed(t.amount)
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const peso = (n, d = 2) => (n < 0 ? '−' : '') + '₱' + Math.abs(n).toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d })
+const signed = n => (n > 0 ? '+' : '') + peso(n)
+const show = (d, o = { month: 'short', day: 'numeric' }) => new Date(d).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' })
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+const options = (list, pick) => list.map(([v, t]) => `<option value="${esc(v)}" ${v === pick ? 'selected' : ''}>${esc(t)}</option>`).join('')
+const catOptions = pick => options([...new Set([...CATS, ...(pick ? [pick] : [])])].map(c => [c, c]), pick)
+const todayISO = () => { const d = new Date(); return iso(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) }
+
+let today = todayISO(), month = today.slice(0, 7), state, noteTimer
+
+function note(text) { $('note').textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(() => $('note').textContent = '', 5000) }
+// Saved on this device, encrypted: { state, base, token }. `base` is null until the first sync.
+let key, salt, token, base, saving = Promise.resolve(), syncing = false, again = false, timer
+
+function saveLocal() {
+  const value = structuredClone({ state, base, token })
+  saving = saving.then(async () => localStorage.setItem(KEY, JSON.stringify(await seal(value, key, salt))))
+    .catch(() => note('Not saved on this device: browser storage is blocked or full. Save a backup now.'))
+  return saving
+}
+function commit(message) {
+  if (message) note(message)
+  render()
+  saveLocal()
+  showSync('Saving…')
+  clearTimeout(timer)
+  timer = setTimeout(sync, 800)
+}
+const showSync = text => { $('sync').textContent = text }
+
+async function github(method, body) {
+  let res
+  try {
+    res = await fetch(FILE + (method === 'GET' ? '?ref=' + BRANCH : ''), {
+      method, cache: 'no-store', body: body && JSON.stringify({ ...body, branch: BRANCH }),
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+    })
+  } catch { throw Error('No connection to GitHub.') }
+  if (res.ok || res.status === 404 && method === 'GET' || [409, 422].includes(res.status)) return res
+  if (res.status === 401) throw Error('GitHub did not accept the token. It is wrong or expired.')
+  if (res.status === 403 || res.status === 404) throw Error('GitHub refused. The token needs Contents: Read and write for this repository.')
+  throw Error('GitHub error ' + res.status + '.')
+}
+async function pull() {
+  const res = await github('GET')
+  if (!res.ok) return null
+  const file = await res.json()
+  return { sha: file.sha, box: JSON.parse(atob(file.content.replace(/\s/g, ''))) }
+}
+const push = async (value, sha) => github('PUT', { message: 'Update data', sha, content: btoa(JSON.stringify(await seal(value, key, salt))) })
+
+async function sync() {
+  if (!key) return
+  if (syncing) { again = true; return }
+  syncing = true
+  again = false
+  try {
+    for (let tries = 0; ; tries++) {
+      if (tries === 5) throw Error('The data keeps changing on GitHub.')
+      const file = await pull()
+      let remote = null
+      if (file) {
+        try { remote = await unseal(file.box, key) } catch { throw Error('The online data uses a different password.') }
+        if (!validState(remote)) throw Error('The online data is damaged.')
+      } else if (base) throw Error('The online data file is missing.')
+      if (!key) return
+      // An open dialog edits the current objects, so do not replace them now.
+      if ($('dlg').open) { again = true; break }
+      if (remote) {
+        const merged = merge(base || defaults(todayISO()), state, remote), changed = !same(merged, state)
+        base = structuredClone(remote) // `state` may share objects with `remote`
+        if (changed) { state = merged; render() }
+      }
+      const sent = structuredClone(state)
+      if (!remote || !same(sent, remote)) {
+        const res = await push(sent, file?.sha)
+        if (!res.ok) continue
+        if (!key) return
+        base = sent
+      }
+      await saveLocal()
+      break
+    }
+    if (!again) showSync('Synced at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+  } catch (e) {
+    showSync('Not synced. ' + e.message + ' Your changes are saved on this device.')
+  } finally {
+    syncing = false
+    if (again && !$('dlg').open) sync()
+  }
+}
+
+async function unlock(f) {
+  const stored = localStorage.getItem(KEY)
+  if (stored) {
+    const box = JSON.parse(stored), k = await deriveKey(f.password, box.salt)
+    let saved
+    try { saved = await unseal(box, k) } catch { throw Error('Wrong password.') }
+    ;({ state, base, token } = saved)
+    key = k
+    salt = box.salt
+    return
+  }
+  token = f.token.trim()
+  if (!token) throw Error('Paste your GitHub token.')
+  const file = await pull()
+  if (file) {
+    const k = await deriveKey(f.password, file.box.salt)
+    let remote
+    try { remote = await unseal(file.box, k) } catch { throw Error('Wrong password.') }
+    if (!validState(remote)) throw Error('The online data is damaged.')
+    state = remote
+    base = structuredClone(remote)
+    key = k
+    salt = file.box.salt
+  } else {
+    if (f.password.length < MIN_PASSWORD) throw Error(`Use at least ${MIN_PASSWORD} characters. The encrypted file is public, so a short password can be guessed.`)
+    if ($('confirmRow').hidden) { $('confirmRow').hidden = false; $('unlock').textContent = 'Create tracker'; throw Error('No data exists yet. Type the password again to create it.') }
+    if (f.again !== f.password) throw Error('The passwords are different.')
+    const firstSalt = newSalt(), k = await deriveKey(f.password, firstSalt)
+    state = defaults(todayISO())
+    salt = firstSalt
+    key = k
+    const res = await push(state).catch(e => { key = null; throw e })
+    if (!res.ok) { key = null; throw Error('GitHub did not save the file. Try again.') }
+    base = structuredClone(state)
+  }
+  await saveLocal()
+}
+$('lockForm').onsubmit = async e => {
+  e.preventDefault()
+  const form = e.target
+  $('lockError').textContent = ''
+  $('unlock').disabled = true
+  try {
+    await unlock(Object.fromEntries(new FormData(form)))
+    form.reset()
+    $('lock').hidden = true
+    document.querySelector('main').hidden = false
+    render()
+    sync()
+  } catch (err) { $('lockError').textContent = err.message }
+  $('unlock').disabled = false
+}
+$('forget').onclick = () => {
+  if (!confirm('Remove the saved copy and token from this device? Changes that are not synced will be lost. The online data stays.')) return
+  localStorage.removeItem(KEY)
+  location.reload()
+}
+$('lockNow').onclick = async () => { await saving; location.reload() }
+$('newToken').onclick = () => ask('<h2>Change token</h2><label>New GitHub token<input name="token" type="password" autocomplete="off" required></label>', 'Save token', '', (how, f) => {
+  if (how !== 'ok') return
+  token = f.token.trim()
+  saveLocal()
+  sync()
+})
+$('dlg').addEventListener('close', () => { if (again) sync() })
+$('tokenRow').hidden = !!localStorage.getItem(KEY)
+$('forget').hidden = !localStorage.getItem(KEY)
+
+function render() {
+  today = todayISO()
+  const bal = balanceOf(state), safe = safeToSpend(state, today), soon = pending(state, addDays(today, 31))
+  $('balance').textContent = peso(bal)
+  $('wallets').innerHTML = `<span>GoTyme <b class="num">${peso(gotymeOf(state))}</b></span><span>Cash <b class="num">${peso(cashOf(state))}</b></span>`
+  $('safe').textContent = peso(safe.amount)
+  $('safeText').textContent = safe.amount < 0
+    ? `Short for bills due before ${show(safe.until)}`
+    : `Free after bills until ${safe.hasPay ? 'payday, ' : ''}${show(safe.until)}: ${peso(safe.perDay, 0)} a day`
+
+  $('days').innerHTML = Array.from({ length: 15 }, (_, n) => {
+    const d = addDays(today, n), due = soon.filter(p => p.date === d)
+    return `<li class="${n ? '' : 'today'} ${due.some(p => p.amount > 0) ? 'pay' : ''}">${n ? show(d, { weekday: 'short' }) : 'Today'}<b>${show(d, { day: 'numeric' })}</b>${due.map(p => `<i>${esc(p.item.name)}</i>`).join('')}</li>`
+  }).join('')
+
+  $('upcoming').innerHTML = soon.map(p => `<li><div class="what"><strong>${esc(p.item.name)}</strong><span class="soft">${show(p.date)}${p.date < today ? ' <span class="late">Overdue</span>' : ''}</span></div>
+    <span class="num ${p.amount > 0 ? 'plus' : ''}">${signed(p.amount)}</span>
+    <button data-pay="${esc(p.key)}" aria-label="${p.amount > 0 ? 'Received' : 'Paid'}: ${esc(p.item.name)}, ${show(p.date)}">${p.amount > 0 ? 'Received' : 'Paid'}</button></li>`).join('') || '<li class="soft">Nothing is due.</li>'
+
+  const every = { 7: 'Every week', 14: 'Every 2 weeks', m: 'Every month' }
+  $('items').innerHTML = state.items.map(i => `<li><div class="what"><strong>${esc(i.name)}</strong><span class="soft">${every[i.every]}${i.usd ? `, $${i.usd.rate}/hr × ${i.usd.hours} hrs/week at ₱${i.usd.fx}` : ''}${i.left != null ? `, ${peso(i.left)} left` : ''}</span></div>
+    <span class="num ${i.kind === 'in' ? 'plus' : ''}">${signed(i.kind === 'in' ? amountOf(i) : -amountOf(i))}</span><button class="plain" data-edit="${esc(i.id)}" aria-label="Edit ${esc(i.name)}">Edit</button></li>`).join('')
+  $('monthly').textContent = peso(state.items.filter(i => i.left !== 0).reduce((s, i) => s + (i.kind === 'in' ? 1 : -1) * perMonth(i), 0), 0)
+
+  const months = [...new Set([today.slice(0, 7), ...state.tx.map(t => t.date.slice(0, 7))])].sort().reverse()
+  if (!months.includes(month)) month = months[0]
+  $('month').innerHTML = options(months.map(m => [m, show(m + '-01', { month: 'long', year: 'numeric' })]), month)
+  const tx = state.tx.filter(t => t.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date))
+  const real = tx.filter(t => t.cat !== FIXED), sum = list => list.reduce((s, t) => s + t.amount, 0)
+  $('monthSum').textContent = tx.length ? `${peso(sum(real.filter(t => t.amount > 0)))} in, ${peso(-sum(real.filter(t => t.amount < 0)))} out` : 'No transactions in this month. Add one to start the history.'
+  const by = {}
+  for (const t of real) if (t.amount < 0) by[t.cat] = (by[t.cat] || 0) - t.amount
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1])
+  $('cats').innerHTML = top.map(([c, v]) => `<li><div class="what">${esc(c)}<div class="bar" style="width:${v / top[0][1] * 100}%"></div></div><span class="num">${peso(v)}</span></li>`).join('')
+  $('history').innerHTML = tx.map(t => `<li><div class="what"><strong>${esc(t.name)}</strong><span class="soft">${show(t.date)}, ${t.move ? '' : esc(t.cat) + ', '}${walletName(t)}</span></div><span class="num ${t.amount > 0 ? 'plus' : ''}">${txAmount(t)}</span><button class="plain" data-del="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">Delete</button></li>`).join('')
+
+  const date = $('add').date
+  date.min = state.startDate; date.max = today
+  if (!date.value || date.value > today) date.value = today
+  if (document.activeElement !== $('daily')) $('daily').value = state.daily
+  drawChart()
+}
+
+function drawChart() {
+  const { points, rows } = forecast(state, today, 90)
+  $('table').innerHTML = rows.map(r => `<tr><td>${show(r.date)}</td><td>${esc(r.item.name)}</td><td class="num">${signed(r.amount)}</td><td class="num">${peso(r.balance)}</td></tr>`).join('')
+  const W = $('chart').clientWidth, H = 230, L = 52, R = 10, T = 14, B = 26
+  const vals = points.map(p => p.balance), lo = Math.min(0, ...vals), hi = Math.max(1, ...vals)
+  const raw = (hi - lo) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(k => k * mag >= raw) * mag
+  const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step
+  const x = n => L + n / 90 * (W - L - R), y = v => T + (y1 - v) / (y1 - y0) * (H - T - B)
+  let grid = ''
+  for (let v = y0; v <= y1 + step / 2; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${Math.abs(v) < step / 2 ? 2 : 1}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toLocaleString('en', { notation: 'compact' })}</text>`
+  for (const n of [0, 30, 60, 90]) grid += `<text x="${x(n)}" y="${H - 6}" text-anchor="${n === 90 ? 'end' : n ? 'middle' : 'start'}">${n ? show(points[n].date) : 'Today'}</text>`
+  const path = points.map((p, n) => n ? `H${x(n)}V${y(p.balance)}` : `M${x(0)} ${y(p.balance)}`).join('')
+  $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Balance goes from ${peso(vals[0], 0)} today to ${peso(vals[90], 0)} on ${show(points[90].date)}">${grid}<path d="${path}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round"/><line id="cross" y1="${T}" y2="${H - B}" stroke="var(--soft)" visibility="hidden"/><circle id="dot" r="5" fill="var(--blue)" stroke="var(--card)" stroke-width="2" visibility="hidden"/></svg><div id="tip" hidden></div>`
+  const svg = $('chart').firstChild
+  const hide = () => { $('tip').hidden = true; $('cross').setAttribute('visibility', 'hidden'); $('dot').setAttribute('visibility', 'hidden') }
+  svg.onpointerleave = hide
+  svg.onpointerdown = svg.onpointermove = e => {
+    const n = Math.max(0, Math.min(90, Math.round((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R) * 90))), p = points[n]
+    const tip = $('tip'), px = x(n)
+    tip.textContent = `${show(p.date)}: ${peso(p.balance)}`
+    tip.hidden = false
+    tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px'
+    for (const [k, v] of [['x1', px], ['x2', px], ['visibility', 'visible']]) $('cross').setAttribute(k, v)
+    for (const [k, v] of [['cx', px], ['cy', y(p.balance)], ['visibility', 'visible']]) $('dot').setAttribute(k, v)
+  }
+}
+
+function ask(html, okText, extra, onClose) {
+  const dlg = $('dlg'), form = $('dlgForm')
+  form.innerHTML = html + `<div class="acts">${extra}<button value="cancel" formnovalidate>Cancel</button><button class="main" value="ok">${okText}</button></div>`
+  form.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); form.requestSubmit(form.querySelector('.main')) } }
+  // Not the dialog's close event: it fires late, and a fast second dialog would lose the edit.
+  form.onsubmit = e => onClose(e.submitter.value, Object.fromEntries(new FormData(form)))
+  dlg.showModal()
+}
+
+function payDialog(key) {
+  const p = pending(state, addDays(today, 31)).find(p => p.key === key), word = p.amount > 0 ? 'received' : 'paid'
+  ask(`<h2>${esc(p.item.name)}, due ${show(p.date)}</h2><div class="fields">
+    <label>Amount ${word} (₱)<input name="amount" type="number" min="0.01" step="0.01" required value="${Math.abs(p.amount)}"></label>
+    <label>Date ${word}<input name="date" type="date" required min="${state.startDate}" max="${today}" value="${today}"></label>
+    <label class="wide">Wallet<select name="acct">${options(WALLETS, 'gotyme')}</select></label></div>`,
+  p.amount > 0 ? 'Mark received' : 'Mark paid', '<button class="danger" value="skip" formnovalidate>Skip this one</button>', (how, f) => {
+    if (how === 'skip') { state.skipped.push(key); return commit('Skipped. Your balance did not change.') }
+    if (how !== 'ok') return
+    const amount = cents(+f.amount), before = p.item.left
+    if (before != null) p.item.left = Math.max(0, cents(before - amount))
+    state.tx.push({ id: newId(), key, itemId: p.item.id, off: before != null ? cents(before - p.item.left) : 0, date: f.date, acct: f.acct, name: p.item.name, cat: p.item.cat, amount: p.amount > 0 ? amount : -amount })
+    commit(`${p.item.name} marked ${word}.`)
+  })
+}
+
+function itemDialog(id) {
+  const i = state.items.find(i => i.id === id) || { name: '', kind: 'out', cat: 'Bills', every: 'm', first: today, amount: '', left: null }
+  const next = id ? pending({ ...state, items: [{ ...i, left: null }] }, addDays(today, 62))[0]?.date || i.first : today
+  ask(`<h2>${id ? 'Edit ' + esc(i.name) : 'Add pay or a bill'}</h2><div class="fields">
+    <label class="wide">Name<input name="name" maxlength="80" required value="${esc(i.name)}"></label>
+    ${i.usd ? `<label>Pay per hour ($)<input name="rate" type="number" min="0.01" step="0.01" required value="${i.usd.rate}"></label>
+      <label>Hours per week<input name="hours" type="number" min="0.5" step="0.5" required value="${i.usd.hours}"></label>
+      <label>Pesos per $1<input name="fx" type="number" min="0.01" step="0.0001" required value="${i.usd.fx}"></label>`
+    : `<label>Amount (₱)<input name="amount" type="number" min="0.01" step="0.01" required value="${i.amount}"></label>
+      <label>Type<select name="kind">${options([['out', 'Money out'], ['in', 'Money in']], i.kind)}</select></label>
+      <label>Category<select name="cat">${catOptions(i.cat)}</select></label>`}
+    <label>Repeats<select name="every">${options([['7', 'Every week'], ['14', 'Every 2 weeks'], ['m', 'Every month']], i.every)}</select></label>
+    <label>Next due<input name="first" type="date" required min="${state.startDate}" value="${next}"></label>
+    ${i.usd ? '' : `<label class="wide">Total left to pay (₱), for a loan. Leave empty if it has no end.<input name="left" type="number" min="0" step="0.01" value="${i.left ?? ''}"></label>`}</div>`,
+  'Save', id ? '<button class="danger" value="delete" formnovalidate>Delete</button>' : '', (how, f) => {
+    if (how === 'delete') {
+      const at = state.items.indexOf(i)
+      if (confirm(`Delete ${i.name}? Past transactions stay in the history.`)) { state.items.splice(at, 1); commit(`${i.name} deleted.`) }
+      return
+    }
+    if (how !== 'ok') return
+    Object.assign(i, { name: f.name.trim() || 'Untitled', every: f.every })
+    if (f.first !== next || !id) i.first = f.first
+    if (i.usd) i.usd = { rate: +f.rate, hours: +f.hours, fx: +f.fx }
+    else Object.assign(i, { amount: cents(+f.amount), kind: f.kind, cat: f.cat, left: f.left === '' ? null : cents(+f.left) })
+    if (!id) state.items.push({ id: newId(), ...i })
+    commit('Saved.')
+  })
+}
+
+$('fix').onclick = () => ask(`<h2>Correct balance</h2><div class="fields"><label>GoTyme now (₱)<input name="gotyme" type="number" step="0.01" required value="${gotymeOf(state)}"></label>
+  <label>Cash now (₱)<input name="cash" type="number" step="0.01" required value="${cashOf(state)}"></label></div>`, 'Correct balance', '', (how, f) => {
+  if (how !== 'ok') return
+  const changes = [['gotyme', cents(+f.gotyme - gotymeOf(state))], ['cash', cents(+f.cash - cashOf(state))]].filter(c => c[1])
+  if (!changes.length) return
+  for (const [acct, amount] of changes) state.tx.push({ id: newId(), date: today, acct, name: FIXED, cat: FIXED, amount })
+  commit('Balance corrected.')
+})
+$('add').onsubmit = e => {
+  e.preventDefault()
+  const form = e.target, f = Object.fromEntries(new FormData(form)), amount = cents(+f.amount)
+  if (f.kind.startsWith('to')) state.tx.push({ id: newId(), date: f.date, name: 'Moved money', cat: 'Transfer', amount: 0, move: f.kind === 'toCash' ? amount : -amount })
+  else state.tx.push({ id: newId(), date: f.date, acct: f.acct, name: f.name.trim() || f.cat, cat: f.cat, amount: f.kind === 'in' ? amount : -amount })
+  month = f.date.slice(0, 7)
+  form.elements.amount.value = form.elements.name.value = ''
+  form.amount.focus()
+  commit('Transaction added.')
+}
+document.addEventListener('click', e => {
+  const d = e.target.closest('button')?.dataset
+  if (!d) return
+  if (d.pay) payDialog(d.pay)
+  if (d.edit) itemDialog(d.edit)
+  if (d.del) {
+    const t = state.tx.find(t => t.id === d.del)
+    if (!confirm(`Delete ${t.name}, ${txAmount(t)}?`)) return
+    state.tx = state.tx.filter(x => x !== t)
+    const item = state.items.find(i => i.id === t.itemId)
+    if (item?.left != null && t.off) item.left = cents(item.left + t.off)
+    commit('Transaction deleted.')
+  }
+})
+$('newItem').onclick = () => itemDialog()
+$('month').onchange = e => { month = e.target.value; render() }
+$('daily').oninput = e => { state.daily = Math.max(0, +e.target.value || 0); commit() }
+$('save').onclick = () => {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }))
+  a.download = `finance-backup-${today}.json`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+$('load').onclick = () => $('file').click()
+$('file').onchange = async e => {
+  const file = e.target.files[0]
+  e.target.value = ''
+  if (!file) return
+  let s
+  try { s = JSON.parse(await file.text()) } catch {}
+  if (!validState(s)) return note('That file is not a finance tracker backup. Nothing changed.')
+  if (confirm('Replace everything in the tracker with this backup?')) { state = s; commit('Backup loaded.') }
+}
+addEventListener('resize', () => { if (key) drawChart() })
+document.addEventListener('visibilitychange', () => { if (!document.hidden && key) { render(); sync() } })
+addEventListener('online', sync)
+setInterval(() => { if (!document.hidden) sync() }, 30000)
+$('add').cat.innerHTML = catOptions()
+$('add').acct.innerHTML = options(WALLETS)
+// A move needs no name, category or wallet; disabled fields also skip validation.
+$('add').kind.onchange = e => {
+  for (const k of ['name', 'cat', 'acct']) {
+    const field = $('add').elements[k]
+    field.disabled = field.parentElement.hidden = e.target.value.startsWith('to')
+  }
+}
+</script>
+</body>
+</html>
