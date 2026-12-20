@@ -45,18 +45,18 @@ label input,label select{margin-top:4px;color:var(--ink);font-weight:500}
 .title{display:flex;align-items:center;gap:4px}
 .hero #eye{border-color:transparent;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}
 .hero button:hover{border-color:#fff}
-.sums{display:flex;flex-wrap:wrap;gap:20px 64px;align-items:flex-end;margin:10px 0 26px}
-.big{font-size:clamp(2.6rem,7vw,4.4rem);font-weight:700;line-height:1.05;letter-spacing:-.02em}
+.big{font-size:clamp(2.7rem,9vw,4.2rem);font-weight:700;line-height:1.05;letter-spacing:-.02em;margin:2px 0 6px}
+.hero p{font-size:1.05rem}
 .mid{font-size:1.9rem;font-weight:700;line-height:1.15}
-.wallets{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:8px;font-size:1.05rem}
+.rows .meter{flex-wrap:wrap}
+.meter .track,.meter .bar{flex-basis:100%;margin-top:0}
+.meter .bar{flex:0 0 auto}
+.hero #math{font-size:.92rem;margin-top:4px}
+.wallets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0 0}
+.wallets div{background:var(--cell);border-radius:12px;padding:10px 12px;min-width:0}
+.wallets dt{font-size:.85rem;color:var(--hero-soft)}
+.wallets dd{margin:0;font-weight:700;font-size:clamp(.95rem,3.9vw,1.35rem)}
 .hero .soft{color:var(--hero-soft)}
-.days{display:grid;grid-template-columns:repeat(15,minmax(62px,1fr));gap:4px;overflow-x:auto;list-style:none;margin:0;padding:4px}
-.days li{background:var(--cell);border-radius:8px;padding:8px 7px;min-height:88px;font-size:.78rem;line-height:1.25}
-.days b{display:block;font-size:1.15rem}
-.days .today{outline:2px solid #fff}
-.days .pay{background:var(--sun);color:var(--sun-ink)}
-.days i{display:block;font-style:normal;font-weight:600;margin-top:3px;overflow-wrap:anywhere}
-
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;margin-top:18px;align-items:start}
 .col{display:grid;gap:18px;min-width:0}
 section{background:var(--card);border-radius:16px;padding:22px;min-width:0}
@@ -96,20 +96,35 @@ dialog h2{margin-bottom:14px}
 #lockError:empty{display:none}
 #sync{margin-bottom:10px}
 nav{display:flex;gap:6px;margin-bottom:14px}
-nav button{border-color:transparent;color:var(--soft)}
+nav button{display:flex;align-items:center;gap:8px;border-color:transparent;color:var(--soft)}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 nav button[aria-current]{background:var(--card);color:var(--ink)}
+nav #openAdd{order:9;margin-left:auto;background:var(--blue);color:var(--card)}
 .track{height:10px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
 .track div{height:100%;background:var(--blue)}
 .track .over{background:var(--bad)}
 .split{margin:0}.split .fields{margin-top:10px}
-.empty{padding:4px 0}
+h3{display:flex;justify-content:space-between;gap:12px;margin:20px 0 2px;padding-bottom:6px;border-bottom:2px solid var(--line);font-size:.95rem;font-weight:700}
+h3:first-child{margin-top:0}
+h3 .num{color:var(--soft);font-weight:600}
+h3 + .rows li:first-child{border-top:0}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;margin:0;padding:0}
+.kinds label{position:relative;margin:0}
+.kinds input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.kinds span{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.kinds input:checked + span{background:var(--blue);border-color:var(--blue);color:var(--card)}
+.kinds input:focus-visible + span{outline:3px solid var(--sun);outline-offset:2px}
+#add [name=amount]{font-size:1.6rem;font-weight:700;min-height:56px}
+.gap{margin-top:18px}
 footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:20px}
 #note{position:fixed;width:max-content;max-width:calc(100vw - 32px);bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-weight:600}
 #note:empty{display:none}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}main{padding:12px 12px 48px}.hero{padding:20px 16px}section{padding:18px 16px}
   main{padding-bottom:110px}
-  nav{position:fixed;z-index:2;left:0;right:0;bottom:0;margin:0;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-  nav button{flex:1;min-height:46px}nav button[aria-current]{background:var(--page)}
+  nav{position:fixed;z-index:2;left:0;right:0;bottom:0;margin:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:6px 2px;min-height:52px;font-size:.78rem}
+  nav button[aria-current]{background:var(--page)}
+  nav #openAdd{order:0;margin:0}
   #note{bottom:90px}
 }
 </style>
@@ -130,106 +145,145 @@ footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:20px}
 <main hidden>
   <p class="soft" id="sync" role="status"></p>
   <nav aria-label="Pages">
-    <button data-view="home">Home</button><button data-view="plan">Plan</button><button data-view="history">History</button>
+    <button data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Home</button>
+    <button data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="19" cy="12" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>Plan</button>
+    <button id="openAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+    <button data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+    <button data-view="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
   </nav>
 
   <div data-page="home">
-  <div class="hero">
-    <div class="top"><div class="title"><h1>Total money</h1><button id="eye" aria-label="Hide amounts" title="Hide amounts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M4 20 20 4"/></svg></button></div><button id="fix">Correct balance</button></div>
-    <div class="sums">
-      <div><div class="big num" id="balance"></div><div class="wallets" id="wallets"></div></div>
-      <div><div class="mid num" id="safe"></div><p class="soft" id="safeText"></p></div>
+    <div class="hero">
+      <div class="title"><h1>Free to spend</h1><button id="eye" aria-label="Hide amounts" title="Hide amounts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M4 20 20 4"/></svg></button></div>
+      <div class="big num" id="safe"></div>
+      <p id="safeText"></p>
+      <p class="soft" id="math"></p>
+      <dl class="wallets" id="wallets"></dl>
     </div>
-    <ol class="days" id="days" tabindex="0" aria-label="Next 15 days"></ol>
-  </div>
-  <div class="grid">
-    <div class="col">
-      <section>
-        <div class="head"><h2>Add a transaction</h2></div>
-        <form id="add" class="fields">
-          <label>Amount (₱)<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
-          <label>Type<select name="kind"><option value="out">Money out</option><option value="in">Money in</option><option value="toCash">GoTyme to Cash</option><option value="toGotyme">Cash to GoTyme</option></select></label>
-          <label class="wide">What was it?<input name="name" maxlength="80" placeholder="Groceries" list="names" autocomplete="off" required></label>
-          <label>Category<select name="cat"></select></label>
-          <label>Wallet<select name="acct"></select></label>
-          <label class="wide">Date<input name="date" type="date" required></label>
-          <details class="wide split" id="split"><summary>Someone will pay part of this back</summary><div class="fields">
-            <label>Person<input name="person" maxlength="40" list="people" autocomplete="off"></label>
-            <label>Their share (₱)<input name="share" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
-          </div></details>
-          <button class="main wide">Add transaction</button>
-        </form>
-        <datalist id="names"></datalist><datalist id="people"></datalist>
-      </section>
+    <div class="grid">
+      <div class="col">
+        <section>
+          <div class="head"><h2>Coming up</h2></div>
+          <div id="upcoming"></div>
+        </section>
+      </div>
+      <div class="col">
+        <section>
+          <div class="head"><h2>Spending this month</h2><button class="plain" data-view="plan">Budgets</button></div>
+          <p id="monthSpent"></p>
+          <ul class="rows" id="topBudgets"></ul>
+        </section>
+        <section>
+          <div class="head"><h2>Recent</h2><button class="plain" data-view="history">See all</button></div>
+          <ul class="rows" id="recent"></ul>
+        </section>
+      </div>
     </div>
-    <div class="col">
-      <section>
-        <div class="head"><h2>Coming up</h2><span class="soft">Next 31 days</span></div>
-        <ul class="rows" id="upcoming"></ul>
-      </section>
-      <section>
-        <div class="head"><h2>Your balance, next 90 days</h2></div>
-        <div id="chart"></div>
-        <p class="soft" id="lowest"></p>
-        <div class="assume"><label class="assume" style="margin:0">Assume daily spending of ₱<input id="daily" type="number" min="0" step="10" inputmode="decimal"></label><button class="plain" id="useAverage" hidden></button></div>
-        <details><summary>Show as table</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>Amount</th><th>Balance</th></tr></thead><tbody id="table"></tbody></table></div></details>
-      </section>
-    </div>
-  </div>
   </div>
 
   <div data-page="plan" hidden>
-  <div class="grid" style="margin-top:0">
-    <div class="col">
-      <section>
-        <div class="head"><h2>Pay and bills</h2><button id="newItem">Add item</button></div>
-        <ul class="rows" id="items"></ul>
-        <div class="total"><span>Left in an average month</span><span class="num" id="monthly"></span></div>
-      </section>
-      <section>
-        <div class="head"><h2>Money owed</h2><button id="newDebt">Add</button></div>
-        <p class="soft" id="debtSum"></p>
-        <ul class="rows" id="debts"></ul>
-      </section>
+    <div class="grid" style="margin-top:0">
+      <div class="col">
+        <section>
+          <div class="head"><h2>Budgets this month</h2><button id="setBudgets">Set budgets</button></div>
+          <ul class="rows" id="budgets"></ul>
+        </section>
+        <section>
+          <div class="head"><h2>Savings goals</h2><button id="newGoal">Add goal</button></div>
+          <ul class="rows" id="goals"></ul>
+        </section>
+      </div>
+      <div class="col">
+        <section>
+          <div class="head"><h2>Pay and bills</h2><button id="newItem">Add item</button></div>
+          <div id="items"></div>
+          <div class="total gap"><span>Left in an average month</span><span class="num" id="monthly"></span></div>
+        </section>
+        <section>
+          <div class="head"><h2>Money owed</h2><button id="newDebt">Add</button></div>
+          <div id="debts"></div>
+        </section>
+      </div>
     </div>
-    <div class="col">
-      <section>
-        <div class="head"><h2>Budgets this month</h2><button id="setBudgets">Set budgets</button></div>
-        <ul class="rows" id="budgets"></ul>
-      </section>
-      <section>
-        <div class="head"><h2>Savings goals</h2><button id="newGoal">Add goal</button></div>
-        <ul class="rows" id="goals"></ul>
-      </section>
-    </div>
-  </div>
+    <section class="gap">
+      <div class="head"><h2>Your balance, next 90 days</h2></div>
+      <div id="chart"></div>
+      <p class="soft" id="lowest"></p>
+      <div class="assume" style="flex-wrap:wrap"><label class="assume" style="margin:0">Assume daily spending of ₱<input id="daily" type="number" min="0" step="10" inputmode="decimal"></label><button class="plain" id="useAverage" hidden></button></div>
+      <details><summary>Show as table</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>Amount</th><th>Balance</th></tr></thead><tbody id="table"></tbody></table></div></details>
+    </section>
   </div>
 
   <div data-page="history" hidden>
-  <div class="grid" style="margin-top:0">
-    <div class="col">
-      <section>
-        <div class="head"><h2>Spending</h2><select id="month" aria-label="Month" style="width:auto"></select></div>
-        <p class="soft" id="monthSum"></p>
-        <ul class="rows" id="cats"></ul>
-      </section>
+    <div class="grid" style="margin-top:0">
+      <div class="col">
+        <section>
+          <div class="head"><h2>Spending by category</h2><select id="month" aria-label="Month" style="width:auto"></select></div>
+          <p class="soft" id="monthSum"></p>
+          <ul class="rows" id="cats"></ul>
+        </section>
+      </div>
+      <div class="col">
+        <section>
+          <div class="head"><h2>Transactions</h2></div>
+          <label>Search all months<input id="search" type="search" placeholder="Name, category or wallet"></label>
+          <div id="history" class="gap"></div>
+        </section>
+      </div>
     </div>
-    <div class="col">
-      <section>
-        <div class="head"><h2>Transactions</h2><button id="csv">Export for Excel</button></div>
-        <label>Search all months<input id="search" type="search" placeholder="Name, category or wallet"></label>
-        <ul class="rows" id="history"></ul>
-      </section>
-    </div>
-  </div>
   </div>
 
-  <footer>
-    <button id="save">Save a backup</button><button id="load">Load a backup</button>
-    <input type="file" id="file" accept=".json" hidden>
-    <button id="newToken">Change token</button><button id="lockNow">Lock</button>
-  </footer>
+  <div data-page="more" hidden>
+    <div class="grid" style="margin-top:0">
+      <div class="col">
+        <section>
+          <div class="head"><h2>Balance</h2></div>
+          <ul class="rows"><li><div class="what"><strong>Correct balance</strong><span class="soft">Use this when a wallet here does not match your real money.</span></div><button id="fix">Correct</button></li></ul>
+        </section>
+        <section>
+          <div class="head"><h2>Security and sync</h2></div>
+          <ul class="rows">
+            <li><div class="what"><strong>Lock now</strong><span class="soft">You need the password to open the tracker again.</span></div><button id="lockNow">Lock</button></li>
+            <li><div class="what"><strong>GitHub token</strong><span class="soft">Change it when sync says the token is wrong or expired.</span></div><button id="newToken">Change</button></li>
+          </ul>
+        </section>
+      </div>
+      <div class="col">
+        <section>
+          <div class="head"><h2>Backup and export</h2></div>
+          <ul class="rows">
+            <li><div class="what"><strong>Save a backup</strong><span class="soft">The file is not encrypted. Keep it private.</span></div><button id="save">Save</button></li>
+            <li><div class="what"><strong>Load a backup</strong><span class="soft">Replaces everything, on all your devices.</span></div><button id="load">Load</button></li>
+            <li><div class="what"><strong>Export for Excel</strong><span class="soft">All transactions, as a CSV file.</span></div><button id="csv">Export</button></li>
+          </ul>
+          <input type="file" id="file" accept=".json" hidden>
+        </section>
+      </div>
+    </div>
+  </div>
 </main>
+<dialog id="addDlg" aria-labelledby="addTitle">
+  <h2 id="addTitle">Add a transaction</h2>
+  <form id="add" class="fields">
+    <fieldset class="kinds wide" aria-label="Type">
+      <label><input type="radio" name="kind" value="out" checked><span>Spent</span></label>
+      <label><input type="radio" name="kind" value="in"><span>Received</span></label>
+      <label><input type="radio" name="kind" value="toCash"><span>GoTyme to Cash</span></label>
+      <label><input type="radio" name="kind" value="toGotyme"><span>Cash to GoTyme</span></label>
+    </fieldset>
+    <label class="wide">Amount (₱)<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+    <label class="wide">What was it?<input name="name" maxlength="80" placeholder="Groceries" list="names" autocomplete="off" required></label>
+    <label>Category<select name="cat"></select></label>
+    <label>Wallet<select name="acct"></select></label>
+    <label class="wide">Date<input name="date" type="date" required></label>
+    <details class="wide split" id="split"><summary>Someone will pay part of this back</summary><div class="fields">
+      <label>Person<input name="person" maxlength="40" list="people" autocomplete="off"></label>
+      <label>Their share (₱)<input name="share" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+    </div></details>
+    <div class="acts wide" style="margin-top:4px"><button type="button" id="cancelAdd">Cancel</button><button class="main">Add transaction</button></div>
+  </form>
+</dialog>
+<datalist id="names"></datalist><datalist id="people"></datalist>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="note" role="status"></div>
 
@@ -284,7 +338,7 @@ function safeToSpend(s, today) {
   const bills = list.filter(p => p.amount < 0 && (p.date < until || p.date < today))
   const amount = cents(balanceOf(s) - setAside(s) + bills.reduce((sum, p) => sum + p.amount, 0))
   const days = Math.max(1, daysBetween(today, until))
-  return { amount, days, until, hasPay: !!pay, perDay: Math.max(0, amount / days) }
+  return { amount, days, until, bills: cents(-bills.reduce((sum, p) => sum + p.amount, 0)), hasPay: !!pay, perDay: Math.max(0, amount / days) }
 }
 function forecast(s, today, days) {
   const list = pending(s, addDays(today, days))
@@ -572,54 +626,70 @@ $('forget').hidden = !localStorage.getItem(KEY)
 function render() {
   today = todayISO()
   const bal = balanceOf(state), safe = safeToSpend(state, today), soon = pending(state, addDays(today, 31))
-  $('balance').textContent = peso(bal)
-  $('wallets').innerHTML = `<span>GoTyme <b class="num">${peso(gotymeOf(state))}</b></span><span>Cash <b class="num">${peso(cashOf(state))}</b></span>`
   $('safe').textContent = peso(safe.amount)
   $('safeText').textContent = safe.amount < 0
-    ? `Short for bills${setAside(state) ? ' and savings' : ''} before ${show(safe.until)}`
-    : `Free after bills${setAside(state) ? ' and savings' : ''} until ${safe.hasPay ? 'payday, ' : ''}${show(safe.until)}: ${peso(safe.perDay, 0)} a day`
+    ? `You are short for bills before ${show(safe.until)}.`
+    : `About ${peso(safe.perDay, 0)} a day until ${safe.hasPay ? 'payday, ' : ''}${show(safe.until)}`
+  const aside = setAside(state)
+  $('math').textContent = safe.bills || aside ? `${peso(bal)} total${safe.bills ? `, less ${peso(safe.bills)} for bills` : ''}${aside ? `, less ${peso(aside)} in savings` : ''}` : 'No bills are due before then.'
+  $('wallets').innerHTML = [['GoTyme', gotymeOf(state)], ['Cash', cashOf(state)], ['Total', bal]].map(([n, v]) => `<div><dt>${n}</dt><dd class="num">${peso(v)}</dd></div>`).join('')
 
-  $('days').innerHTML = Array.from({ length: 15 }, (_, n) => {
-    const d = addDays(today, n), due = soon.filter(p => p.date === d)
-    return `<li class="${n ? '' : 'today'} ${due.some(p => p.amount > 0) ? 'pay' : ''}">${n ? show(d, { weekday: 'short' }) : 'Today'}<b>${show(d, { day: 'numeric' })}</b>${due.map(p => `<i>${esc(p.item.name)}</i>`).join('')}</li>`
-  }).join('')
-
-  $('upcoming').innerHTML = soon.map(p => `<li><div class="what"><strong>${esc(p.item.name)}</strong><span class="soft">${show(p.date)}${p.date < today ? ' <span class="late">Overdue</span>' : ''}</span></div>
+  const net = list => cents(list.reduce((n, x) => n + x.amount, 0))
+  const dueRow = p => `<li><div class="what"><strong>${esc(p.item.name)}</strong><span class="${p.date < today ? 'late' : 'soft'}">${show(p.date)}, ${when(p.date)}</span></div>
     <span class="num ${p.amount > 0 ? 'plus' : ''}">${signed(p.amount)}</span>
-    <button data-pay="${esc(p.key)}" aria-label="${p.amount > 0 ? 'Received' : 'Paid'}: ${esc(p.item.name)}, ${show(p.date)}">${p.amount > 0 ? 'Received' : 'Paid'}</button></li>`).join('') || '<li class="soft">Nothing is due.</li>'
+    <button data-pay="${esc(p.key)}" aria-label="${p.amount > 0 ? 'Received' : 'Paid'}: ${esc(p.item.name)}, ${show(p.date)}">${p.amount > 0 ? 'Received' : 'Paid'}</button></li>`
+  const due = safe.hasPay
+    ? [['Overdue', p => p.date < today], ['Before payday', p => p.date >= today && p.date < safe.until], [`Payday, ${show(safe.until)}`, p => p.date === safe.until], ['After payday', p => p.date > safe.until]]
+    : [['Overdue', p => p.date < today], ['Next 31 days', p => p.date >= today]]
+  $('upcoming').innerHTML = groups(due.map(([title, test]) => { const list = soon.filter(test); return [title, signed(net(list)), list.map(dueRow)] })) || '<p class="soft">Nothing is due in the next 31 days.</p>'
 
   const every = { 7: 'Every week', 14: 'Every 2 weeks', m: 'Every month' }
-  $('items').innerHTML = state.items.map(i => `<li><div class="what"><strong>${esc(i.name)}</strong><span class="soft">${every[i.every]}${i.usd && !hidden ? `, $${i.usd.rate}/hr × ${i.usd.hours} hrs/week at ₱${i.usd.fx}` : ''}${i.left != null ? `, ${peso(i.left)} left${payoff(i)}` : ''}</span></div>
-    <span class="num ${i.kind === 'in' ? 'plus' : ''}">${signed(i.kind === 'in' ? amountOf(i) : -amountOf(i))}</span><button class="plain" data-edit="${esc(i.id)}" aria-label="Edit ${esc(i.name)}">Edit</button></li>`).join('')
-  $('monthly').textContent = peso(state.items.filter(i => i.left !== 0).reduce((s, i) => s + (i.kind === 'in' ? 1 : -1) * perMonth(i), 0), 0)
+  const itemRow = i => `<li><div class="what"><strong>${esc(i.name)}</strong><span class="soft">${every[i.every]}${i.usd && !hidden ? `, $${i.usd.rate}/hr × ${i.usd.hours} hrs/week at ₱${i.usd.fx}` : ''}${i.left === 0 ? ', paid off' : i.left != null ? `, ${peso(i.left)} left${payoff(i)}` : ''}</span></div>
+    <span class="num ${i.kind === 'in' ? 'plus' : ''}">${signed(i.kind === 'in' ? amountOf(i) : -amountOf(i))}</span><button class="plain" data-edit="${esc(i.id)}" aria-label="Edit ${esc(i.name)}">Edit</button></li>`
+  const monthlyOf = list => list.filter(i => i.left !== 0).reduce((n, i) => n + (i.kind === 'in' ? 1 : -1) * perMonth(i), 0)
+  const isLoan = i => i.kind === 'out' && (i.cat === 'Loan' || i.left != null)
+  $('items').innerHTML = groups([['Money in', i => i.kind === 'in'], ['Bills', i => i.kind === 'out' && !isLoan(i)], ['Loans', isLoan]].map(([title, test]) => {
+    const list = state.items.filter(test)
+    return [title, `${peso(Math.abs(monthlyOf(list)), 0)} a month`, list.map(itemRow)]
+  })) || '<p class="soft">Add your pay and your regular bills first.</p>'
+  $('monthly').textContent = peso(monthlyOf(state.items), 0)
 
   const months = [...new Set([today.slice(0, 7), ...state.tx.map(t => t.date.slice(0, 7))])].sort().reverse()
   if (!months.includes(month)) month = months[0]
   $('month').innerHTML = options(months.map(m => [m, show(m + '-01', { month: 'long', year: 'numeric' })]), month)
+  // Lists are reversed before this sort, so that the newest entry of a day comes first.
   const newest = (a, b) => b.date.localeCompare(a.date)
   const inMonth = state.tx.filter(t => t.date.startsWith(month) && t.cat !== FIXED), sum = list => list.reduce((n, t) => n + t.amount, 0)
   const out = -sum(inMonth.filter(t => t.amount < 0)), lastMonth = addDays(month + '-01', -1).slice(0, 7)
   const before = Object.values(spentBy(state, lastMonth)).reduce((a, b) => a + b, 0)
   $('monthSum').textContent = inMonth.length ? `${peso(sum(inMonth.filter(t => t.amount > 0)))} in, ${peso(out)} out.${before ? ` ${show(lastMonth + '-01', { month: 'long' })}: ${peso(before)} out.` : ''}` : 'No transactions in this month.'
   const top = Object.entries(spentBy(state, month)).sort((a, b) => b[1] - a[1])
-  $('cats').innerHTML = top.map(([c, v]) => `<li><div class="what">${esc(c)}<div class="bar" style="width:${v / top[0][1] * 100}%"></div></div><span class="num">${peso(v)}</span></li>`).join('')
+  $('cats').innerHTML = top.map(([c, v]) => `<li class="meter"><div class="what">${esc(c)}</div><span class="num">${peso(v)}</span><div class="bar" style="width:${v / top[0][1] * 100}%"></div></li>`).join('')
   const q = $('search').value.trim().toLowerCase()
-  const tx = state.tx.filter(t => q ? `${t.name} ${t.cat} ${walletName(t)}`.toLowerCase().includes(q) : t.date.startsWith(month)).sort(newest)
-  $('history').innerHTML = tx.map(t => `<li><div class="what"><strong>${esc(t.name)}</strong><span class="soft">${show(t.date, q ? { month: 'short', day: 'numeric', year: 'numeric' } : undefined)}, ${t.move ? '' : esc(t.cat) + ', '}${walletName(t)}</span></div><span class="num ${t.amount > 0 ? 'plus' : ''}">${txAmount(t)}</span><button class="plain" data-tx="${esc(t.id)}" aria-label="Edit ${esc(t.name)}">Edit</button></li>`).join('') || `<li class="soft">${q ? 'Nothing matches your search.' : 'No transactions in this month.'}</li>`
+  const tx = state.tx.filter(t => q ? `${t.name} ${t.cat} ${walletName(t)}`.toLowerCase().includes(q) : t.date.startsWith(month)).reverse().sort(newest)
+  const txRow = (t, date) => `<li><div class="what"><strong>${esc(t.name)}</strong><span class="soft">${date ? when(t.date).replace(/^./, c => c.toUpperCase()) + ', ' : ''}${t.move ? '' : esc(t.cat) + ', '}${walletName(t)}</span></div><span class="num ${t.amount > 0 ? 'plus' : ''}">${txAmount(t)}</span><button class="plain" data-tx="${esc(t.id)}" aria-label="Edit ${esc(t.name)}">Edit</button></li>`
+  $('history').innerHTML = groups([...new Set(tx.map(t => t.date))].map(d => {
+    const list = tx.filter(t => t.date === d), total = net(list.filter(t => t.cat !== FIXED))
+    return [show(d, { weekday: 'short', month: 'short', day: 'numeric', ...(q ? { year: 'numeric' } : {}) }), total ? signed(total) : '', list.map(t => txRow(t))]
+  })) || `<p class="soft">${q ? 'Nothing matches your search.' : 'No transactions in this month.'}</p>`
+  $('recent').innerHTML = [...state.tx].reverse().sort(newest).slice(0, 5).map(t => txRow(t, true)).join('') || '<li class="soft">Tap Add to record your first transaction.</li>'
 
   const spent = spentBy(state, today.slice(0, 7)), track = (part, over) => `<div class="track"><div class="${over ? 'over' : ''}" style="width:${Math.min(100, part * 100)}%"></div></div>`
-  $('budgets').innerHTML = Object.entries(state.budgets).map(([c, limit]) => {
+  const limits = Object.entries(state.budgets).map(([c, limit]) => {
     const used = spent[c] || 0, left = cents(limit - used)
-    return `<li><div class="what"><strong>${esc(c)}</strong><span class="${left < 0 ? 'late' : 'soft'}">${peso(Math.abs(left))} ${left < 0 ? 'over budget' : 'left'}</span>${track(used / limit, left < 0)}</div><span class="num soft">${peso(used, 0)} of ${peso(limit, 0)}</span></li>`
-  }).join('') || '<li class="soft">Set a monthly limit for food, transport or any other category.</li>'
+    return { part: used / limit, html: `<li class="meter"><div class="what"><strong>${esc(c)}</strong><span class="${left < 0 ? 'late' : 'soft'}">${peso(Math.abs(left))} ${left < 0 ? 'over budget' : 'left'}</span></div><span class="num soft">${peso(used, 0)} of ${peso(limit, 0)}</span>${track(used / limit, left < 0)}</li>` }
+  }).sort((a, b) => b.part - a.part).map(x => x.html)
+  $('budgets').innerHTML = limits.join('') || '<li class="soft">Set a monthly limit for food, transport or any other category.</li>'
+  $('topBudgets').innerHTML = limits.slice(0, 3).join('') || '<li class="soft">Set budgets in Plan to see what is left for each category.</li>'
+  $('monthSpent').innerHTML = `<b class="mid num">${peso(cents(Object.values(spent).reduce((a, b) => a + b, 0)))}</b>`
   $('goals').innerHTML = state.goals.map(g => {
     const left = cents(g.target - g.saved), months = g.by ? Math.max(1, daysBetween(today, g.by) / (365 / 12)) : 0
     const plan = left <= 0 ? 'Reached' : g.by ? (g.by < today ? `${peso(left)} to go, date has passed` : `Save ${peso(left / months, 0)} a month until ${show(g.by, { month: 'short', day: 'numeric', year: 'numeric' })}`) : `${peso(left)} to go`
-    return `<li><div class="what"><strong>${esc(g.name)}</strong><span class="soft">${peso(g.saved, 0)} of ${peso(g.target, 0)}. ${plan}</span>${track(g.saved / g.target)}</div><button data-save="${esc(g.id)}" aria-label="Add to ${esc(g.name)}">Add</button><button class="plain" data-goal="${esc(g.id)}" aria-label="Edit ${esc(g.name)}">Edit</button></li>`
+    return `<li class="meter"><div class="what"><strong>${esc(g.name)}</strong><span class="soft">${peso(g.saved, 0)} of ${peso(g.target, 0)}. ${plan}</span></div><button data-save="${esc(g.id)}" aria-label="Add to ${esc(g.name)}">Add</button><button class="plain" data-goal="${esc(g.id)}" aria-label="Edit ${esc(g.name)}">Edit</button>${track(g.saved / g.target)}</li>`
   }).join('') || '<li class="soft">Add a goal, such as an emergency fund. Money you set aside stays in your wallet but is not shown as free.</li>'
   const owed = d => cents(state.debts.filter(x => x.dir === d).reduce((n, x) => n + x.amount, 0))
-  $('debtSum').textContent = state.debts.length ? `Owed to you: ${peso(owed('in'))}. You owe: ${peso(owed('out'))}.` : ''
-  $('debts').innerHTML = state.debts.map(d => `<li><div class="what"><strong>${esc(d.name)}</strong><span class="soft">${d.dir === 'in' ? 'Owes you' : 'You owe'}${d.note ? ', ' + esc(d.note) : ''}</span></div><span class="num">${peso(d.amount)}</span><button data-settle="${esc(d.id)}" aria-label="Record payment: ${esc(d.name)}">${d.dir === 'in' ? 'Received' : 'Paid'}</button><button class="plain" data-debt="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">Edit</button></li>`).join('') || '<li class="soft">Nobody owes you, and you owe nobody.</li>'
+  const debtRow = d => `<li><div class="what"><strong>${esc(d.name)}</strong><span class="soft">${esc(d.note || '')}</span></div><span class="num">${peso(d.amount)}</span><button data-settle="${esc(d.id)}" aria-label="Record payment: ${esc(d.name)}">${d.dir === 'in' ? 'Received' : 'Paid'}</button><button class="plain" data-debt="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">Edit</button></li>`
+  $('debts').innerHTML = groups([['Owed to you', 'in'], ['You owe', 'out']].map(([title, dir]) => [title, peso(owed(dir)), state.debts.filter(d => d.dir === dir).map(debtRow)])) || '<p class="soft">Nobody owes you, and you owe nobody.</p>'
 
   const list = values => [...new Set(values)].map(v => `<option value="${esc(v)}">`).join('')
   $('names').innerHTML = list(state.tx.filter(t => !t.key && !t.move && !t.debt && t.cat !== FIXED).sort(newest).map(t => t.name).slice(0, 60))
@@ -636,6 +706,12 @@ function render() {
   drawChart()
 }
 
+// [title, total, rows] for each group; a group with no rows is left out.
+const groups = list => list.filter(g => g[2].length).map(([title, total, rows]) => `<h3><span>${esc(title)}</span><span class="num">${total}</span></h3><ul class="rows">${rows.join('')}</ul>`).join('')
+function when(d) {
+  const n = daysBetween(today, d)
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 0 ? `in ${n} days` : `${-n} days ago`
+}
 function payoff(i) {
   const last = i.left > 0 && pending({ ...state, items: [i] }, addDays(today, 10950)).at(-1)
   return last ? `, last payment ${show(last.date, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''
@@ -860,8 +936,8 @@ $('add').onsubmit = e => {
   month = f.date.slice(0, 7)
   form.elements.amount.value = form.elements.name.value = form.elements.share.value = ''
   $('split').open = false
-  form.amount.focus()
-  commit(share > 0 ? 'Transaction added. Their share is in Plan, Money owed.' : 'Transaction added.')
+  $('addDlg').close()
+  commit(share > 0 ? 'Transaction added. Their share is in Plan, under Money owed.' : 'Transaction added.')
 }
 document.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset
@@ -934,13 +1010,24 @@ setInterval(() => { if (!document.hidden) sync() }, 30000)
 $('add').cat.innerHTML = catOptions()
 $('add').acct.innerHTML = options(WALLETS)
 // A move needs no name, category or wallet; disabled fields also skip validation.
-$('add').kind.onchange = e => {
+function showKind() {
+  const kind = $('add').elements.kind.value
   for (const k of ['name', 'cat', 'acct']) {
     const field = $('add').elements[k]
-    field.disabled = field.parentElement.hidden = e.target.value.startsWith('to')
+    field.disabled = field.parentElement.hidden = kind.startsWith('to')
   }
-  $('split').hidden = e.target.value !== 'out'
+  $('split').hidden = kind !== 'out'
 }
+$('add').onchange = e => { if (e.target.name === 'kind') showKind() }
+$('openAdd').onclick = () => {
+  const f = $('add').elements
+  f.kind.value = 'out'
+  f.date.value = today
+  showKind()
+  $('addDlg').showModal()
+  f.amount.focus()
+}
+$('cancelAdd').onclick = () => $('addDlg').close()
 // A name used before brings back its category.
 $('add').elements.name.onchange = e => {
   const name = e.target.value.trim().toLowerCase(), last = state.tx.findLast(t => !t.key && !t.move && !t.debt && t.name.toLowerCase() === name)
