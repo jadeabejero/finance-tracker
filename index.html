@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com https://open.er-api.com; base-uri 'none'">
 <title>Finance tracker</title>
 <style>
 :root{
@@ -42,6 +42,8 @@ label input,label select{margin-top:4px;color:var(--ink);font-weight:500}
 .hero{background:var(--hero);color:#fff;border-radius:20px;padding:26px 28px 22px}
 .hero .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .hero button{border-color:#ffffff55}
+.title{display:flex;align-items:center;gap:4px}
+.hero #eye{border-color:transparent;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}
 .hero button:hover{border-color:#fff}
 .sums{display:flex;flex-wrap:wrap;gap:20px 64px;align-items:flex-end;margin:10px 0 26px}
 .big{font-size:clamp(2.6rem,7vw,4.4rem);font-weight:700;line-height:1.05;letter-spacing:-.02em}
@@ -93,10 +95,23 @@ dialog h2{margin-bottom:14px}
 #lockError{color:var(--bad);font-weight:600}
 #lockError:empty{display:none}
 #sync{margin-bottom:10px}
+nav{display:flex;gap:6px;margin-bottom:14px}
+nav button{border-color:transparent;color:var(--soft)}
+nav button[aria-current]{background:var(--card);color:var(--ink)}
+.track{height:10px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
+.track div{height:100%;background:var(--blue)}
+.track .over{background:var(--bad)}
+.split{margin:0}.split .fields{margin-top:10px}
+.empty{padding:4px 0}
 footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:20px}
 #note{position:fixed;width:max-content;max-width:calc(100vw - 32px);bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-weight:600}
 #note:empty{display:none}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}main{padding:12px 12px 48px}.hero{padding:20px 16px}section{padding:18px 16px}}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}main{padding:12px 12px 48px}.hero{padding:20px 16px}section{padding:18px 16px}
+  main{padding-bottom:110px}
+  nav{position:fixed;z-index:2;left:0;right:0;bottom:0;margin:0;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  nav button{flex:1;min-height:46px}nav button[aria-current]{background:var(--page)}
+  #note{bottom:90px}
+}
 </style>
 </head>
 <body>
@@ -114,15 +129,19 @@ footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:20px}
 </div>
 <main hidden>
   <p class="soft" id="sync" role="status"></p>
+  <nav aria-label="Pages">
+    <button data-view="home">Home</button><button data-view="plan">Plan</button><button data-view="history">History</button>
+  </nav>
+
+  <div data-page="home">
   <div class="hero">
-    <div class="top"><h1>Total money</h1><button id="fix">Correct balance</button></div>
+    <div class="top"><div class="title"><h1>Total money</h1><button id="eye" aria-label="Hide amounts" title="Hide amounts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M4 20 20 4"/></svg></button></div><button id="fix">Correct balance</button></div>
     <div class="sums">
       <div><div class="big num" id="balance"></div><div class="wallets" id="wallets"></div></div>
       <div><div class="mid num" id="safe"></div><p class="soft" id="safeText"></p></div>
     </div>
     <ol class="days" id="days" tabindex="0" aria-label="Next 15 days"></ol>
   </div>
-
   <div class="grid">
     <div class="col">
       <section>
@@ -130,37 +149,79 @@ footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:20px}
         <form id="add" class="fields">
           <label>Amount (₱)<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
           <label>Type<select name="kind"><option value="out">Money out</option><option value="in">Money in</option><option value="toCash">GoTyme to Cash</option><option value="toGotyme">Cash to GoTyme</option></select></label>
-          <label class="wide">What was it?<input name="name" maxlength="80" placeholder="Groceries" required></label>
+          <label class="wide">What was it?<input name="name" maxlength="80" placeholder="Groceries" list="names" autocomplete="off" required></label>
           <label>Category<select name="cat"></select></label>
           <label>Wallet<select name="acct"></select></label>
           <label class="wide">Date<input name="date" type="date" required></label>
+          <details class="wide split" id="split"><summary>Someone will pay part of this back</summary><div class="fields">
+            <label>Person<input name="person" maxlength="40" list="people" autocomplete="off"></label>
+            <label>Their share (₱)<input name="share" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+          </div></details>
           <button class="main wide">Add transaction</button>
         </form>
-      </section>
-      <section>
-        <div class="head"><h2>Coming up</h2><span class="soft">Next 31 days</span></div>
-        <ul class="rows" id="upcoming"></ul>
+        <datalist id="names"></datalist><datalist id="people"></datalist>
       </section>
     </div>
     <div class="col">
       <section>
+        <div class="head"><h2>Coming up</h2><span class="soft">Next 31 days</span></div>
+        <ul class="rows" id="upcoming"></ul>
+      </section>
+      <section>
         <div class="head"><h2>Your balance, next 90 days</h2></div>
         <div id="chart"></div>
-        <label class="assume">Assume daily spending of ₱<input id="daily" type="number" min="0" step="10"></label>
+        <p class="soft" id="lowest"></p>
+        <div class="assume"><label class="assume" style="margin:0">Assume daily spending of ₱<input id="daily" type="number" min="0" step="10" inputmode="decimal"></label><button class="plain" id="useAverage" hidden></button></div>
         <details><summary>Show as table</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>Amount</th><th>Balance</th></tr></thead><tbody id="table"></tbody></table></div></details>
       </section>
+    </div>
+  </div>
+  </div>
+
+  <div data-page="plan" hidden>
+  <div class="grid" style="margin-top:0">
+    <div class="col">
       <section>
         <div class="head"><h2>Pay and bills</h2><button id="newItem">Add item</button></div>
         <ul class="rows" id="items"></ul>
         <div class="total"><span>Left in an average month</span><span class="num" id="monthly"></span></div>
       </section>
       <section>
-        <div class="head"><h2>History</h2><select id="month" aria-label="Month" style="width:auto"></select></div>
+        <div class="head"><h2>Money owed</h2><button id="newDebt">Add</button></div>
+        <p class="soft" id="debtSum"></p>
+        <ul class="rows" id="debts"></ul>
+      </section>
+    </div>
+    <div class="col">
+      <section>
+        <div class="head"><h2>Budgets this month</h2><button id="setBudgets">Set budgets</button></div>
+        <ul class="rows" id="budgets"></ul>
+      </section>
+      <section>
+        <div class="head"><h2>Savings goals</h2><button id="newGoal">Add goal</button></div>
+        <ul class="rows" id="goals"></ul>
+      </section>
+    </div>
+  </div>
+  </div>
+
+  <div data-page="history" hidden>
+  <div class="grid" style="margin-top:0">
+    <div class="col">
+      <section>
+        <div class="head"><h2>Spending</h2><select id="month" aria-label="Month" style="width:auto"></select></div>
         <p class="soft" id="monthSum"></p>
         <ul class="rows" id="cats"></ul>
+      </section>
+    </div>
+    <div class="col">
+      <section>
+        <div class="head"><h2>Transactions</h2><button id="csv">Export for Excel</button></div>
+        <label>Search all months<input id="search" type="search" placeholder="Name, category or wallet"></label>
         <ul class="rows" id="history"></ul>
       </section>
     </div>
+  </div>
   </div>
 
   <footer>
@@ -179,7 +240,10 @@ const addDays = (d, n) => iso(Date.parse(d) + n * DAY)
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY)
 const cents = n => Math.round(n * 100) / 100
 
-const defaults = today => ({ version: 1, startBalance: 0, startDate: today, daily: 0, tx: [], skipped: [], items: [] })
+const defaults = today => ({ version: 1, startBalance: 0, startDate: today, daily: 0, tx: [], skipped: [], items: [], budgets: {}, goals: [], debts: [] })
+// Data saved by earlier versions has no budgets, goals or debts.
+const upgrade = s => ({ ...s, budgets: s.budgets || {}, goals: s.goals || [], debts: s.debts || [] })
+const setAside = s => cents(s.goals.reduce((sum, g) => sum + g.saved, 0))
 const amountOf = i => i.usd
   ? cents(i.usd.rate * i.usd.hours * (i.every === 'm' ? 52 / 12 : i.every / 7) * i.usd.fx)
   : i.amount
@@ -212,13 +276,13 @@ const balanceOf = s => cents(s.tx.reduce((sum, t) => sum + t.amount, s.startBala
 const cashOf = s => cents(s.tx.reduce((sum, t) => sum + (t.acct === 'cash' ? t.amount : 0) + (t.move || 0), 0))
 const gotymeOf = s => cents(balanceOf(s) - cashOf(s))
 
-// Money free until the next payday: balance less the bills due before it.
+// Money free until the next payday: balance less savings and the bills due before it.
 function safeToSpend(s, today) {
   const list = pending(s, addDays(today, 62))
   const pay = list.find(p => p.amount > 0 && p.date >= today)
   const until = pay ? pay.date : addDays(today, 30)
   const bills = list.filter(p => p.amount < 0 && (p.date < until || p.date < today))
-  const amount = cents(balanceOf(s) + bills.reduce((sum, p) => sum + p.amount, 0))
+  const amount = cents(balanceOf(s) - setAside(s) + bills.reduce((sum, p) => sum + p.amount, 0))
   const days = Math.max(1, daysBetween(today, until))
   return { amount, days, until, hasPay: !!pay, perDay: Math.max(0, amount / days) }
 }
@@ -245,12 +309,19 @@ function merge(base, local, remote) {
     const [b, l, r] = [base, local, remote].map(s => new Map(s[k].map(x => [x.id, x])))
     return [...new Set([...r.keys(), ...l.keys()])].map(id => pick(b.get(id), l.get(id), r.get(id))).filter(Boolean)
   }
-  const keys = new Set()
+  const keys = new Set(), budgets = {}
+  for (const c of new Set([...Object.keys(remote.budgets), ...Object.keys(local.budgets)])) {
+    const v = pick(base.budgets[c], local.budgets[c], remote.budgets[c])
+    if (v != null) budgets[c] = v
+  }
   return {
     ...remote,
     startBalance: pick(base.startBalance, local.startBalance, remote.startBalance),
     startDate: pick(base.startDate, local.startDate, remote.startDate),
     daily: pick(base.daily, local.daily, remote.daily),
+    budgets,
+    goals: list('goals'),
+    debts: list('debts'),
     items: list('items'),
     // The same bill marked paid on two devices counts once.
     tx: list('tx').filter(t => !t.key || !keys.has(t.key) && keys.add(t.key)),
@@ -273,11 +344,49 @@ async function seal(value, key, salt) {
 const unseal = async (box, key) => JSON.parse(new TextDecoder().decode(
   await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.data))))
 
+function spentBy(s, month) {
+  const by = {}
+  for (const t of s.tx) if (t.amount < 0 && t.cat !== 'Balance correction' && t.date.startsWith(month)) by[t.cat] = cents((by[t.cat] || 0) - t.amount)
+  return by
+}
+// Average spending a day outside scheduled bills; null until there is a week of data.
+function averageDaily(s, today) {
+  const days = daysBetween(s.startDate, today) + 1
+  if (days < 7) return null
+  const from = addDays(today, -Math.min(days, 30) + 1)
+  const sum = s.tx.reduce((n, t) => n - (t.amount < 0 && !t.key && !t.debt && t.cat !== 'Balance correction' && t.date >= from ? t.amount : 0), 0)
+  return cents(sum / Math.min(days, 30))
+}
+// Undo what a transaction did to a loan or a debt, before it is deleted or its amount changes.
+function detach(s, t) {
+  const item = s.items.find(i => i.id === t.itemId)
+  if (item?.left != null && t.off) item.left = cents(item.left + t.off)
+  if (t.debt) {
+    const debt = s.debts.find(d => d.id === t.debt.id)
+    if (debt) debt.amount = cents(debt.amount + Math.abs(t.amount))
+    else s.debts.push({ ...t.debt, amount: Math.abs(t.amount) })
+  }
+}
+function payLoan(s, itemId, amount) {
+  const item = s.items.find(i => i.id === itemId)
+  if (item?.left == null) return 0
+  const before = item.left
+  item.left = Math.max(0, cents(before - amount))
+  return cents(before - item.left)
+}
+function toCsv(tx) {
+  const cell = v => { const t = String(v); return '"' + (typeof v === 'string' && /^[=+\-@\t\r]/.test(t) ? "'" : '') + t.replace(/"/g, '""') + '"' }
+  return '\ufeff' + [['Date', 'Name', 'Category', 'Wallet', 'Amount', 'Moved to Cash'], ...tx.map(t => [t.date, t.name, t.cat, t.move ? '' : t.acct === 'cash' ? 'Cash' : 'GoTyme', t.amount, t.move || 0])].map(row => row.map(cell).join(',')).join('\r\n')
+}
+
 function validState(s) {
   const num = Number.isFinite, day = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d))
   return !!s && s.version === 1 && num(s.startBalance) && day(s.startDate) && num(s.daily) && s.daily >= 0 &&
     Array.isArray(s.skipped) && Array.isArray(s.tx) && Array.isArray(s.items) &&
     s.tx.every(t => t && typeof t.id === 'string' && num(t.amount) && day(t.date) && (t.move == null || num(t.move))) &&
+    (s.budgets == null || Object.values(s.budgets).every(v => num(v) && v > 0)) &&
+    (s.goals || []).every(g => g && typeof g.id === 'string' && num(g.target) && g.target > 0 && num(g.saved) && g.saved >= 0 && (g.by == null || day(g.by))) &&
+    (s.debts || []).every(d => d && typeof d.id === 'string' && num(d.amount) && d.amount > 0 && ['in', 'out'].includes(d.dir)) &&
     s.items.every(i => i && typeof i.id === 'string' && day(i.first) && ['7', '14', 'm'].includes(i.every) &&
       ['in', 'out'].includes(i.kind) && (i.left == null || num(i.left)) && num(amountOf(i)) && amountOf(i) > 0)
 }
@@ -288,13 +397,16 @@ const KEY = 'finance-vault'
 const FILE = 'https://api.github.com/repos/jadeabejero/finance-tracker/contents/data.json'
 const BRANCH = 'data'
 const MIN_PASSWORD = 16
-const CATS = ['Food', 'Transport', 'Bills', 'Rent', 'Loan', 'Health', 'Shopping', 'Fun', 'Salary', 'Other']
+const CATS = ['Food', 'Transport', 'Bills', 'Rent', 'Loan', 'Health', 'Shopping', 'Fun', 'Family', 'Phone load', 'Subscriptions', 'Salary', 'Other']
+const NOT_BUDGET = ['Salary']
 const FIXED = 'Balance correction'
 const WALLETS = [['gotyme', 'GoTyme'], ['cash', 'Cash']]
 const walletName = t => t.move ? (t.move > 0 ? 'GoTyme to Cash' : 'Cash to GoTyme') : t.acct === 'cash' ? 'Cash' : 'GoTyme'
 const txAmount = t => t.move ? peso(Math.abs(t.move)) : signed(t.amount)
 const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
-const peso = (n, d = 2) => (n < 0 ? '−' : '') + '₱' + Math.abs(n).toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d })
+// Saved per device, so hiding amounts on the phone does not hide them on the Mac.
+let hidden = localStorage.getItem('finance-hide') === '1'
+const peso = (n, d = 2) => hidden ? '₱••••' : (n < 0 ? '−' : '') + '₱' + Math.abs(n).toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d })
 const signed = n => (n > 0 ? '+' : '') + peso(n)
 const show = (d, o = { month: 'short', day: 'numeric' }) => new Date(d).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' })
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
@@ -358,6 +470,7 @@ async function sync() {
       if (file) {
         try { remote = await unseal(file.box, key) } catch { throw Error('The online data uses a different password.') }
         if (!validState(remote)) throw Error('The online data is damaged.')
+        remote = upgrade(remote)
       } else if (base) throw Error('The online data file is missing.')
       if (!key) return
       // An open dialog edits the current objects, so do not replace them now.
@@ -392,7 +505,9 @@ async function unlock(f) {
     const box = JSON.parse(stored), k = await deriveKey(f.password, box.salt)
     let saved
     try { saved = await unseal(box, k) } catch { throw Error('Wrong password.') }
-    ;({ state, base, token } = saved)
+    token = saved.token
+    state = upgrade(saved.state)
+    base = saved.base && upgrade(saved.base)
     key = k
     salt = box.salt
     return
@@ -405,8 +520,8 @@ async function unlock(f) {
     let remote
     try { remote = await unseal(file.box, k) } catch { throw Error('Wrong password.') }
     if (!validState(remote)) throw Error('The online data is damaged.')
-    state = remote
-    base = structuredClone(remote)
+    state = upgrade(remote)
+    base = structuredClone(state)
     key = k
     salt = file.box.salt
   } else {
@@ -461,8 +576,8 @@ function render() {
   $('wallets').innerHTML = `<span>GoTyme <b class="num">${peso(gotymeOf(state))}</b></span><span>Cash <b class="num">${peso(cashOf(state))}</b></span>`
   $('safe').textContent = peso(safe.amount)
   $('safeText').textContent = safe.amount < 0
-    ? `Short for bills due before ${show(safe.until)}`
-    : `Free after bills until ${safe.hasPay ? 'payday, ' : ''}${show(safe.until)}: ${peso(safe.perDay, 0)} a day`
+    ? `Short for bills${setAside(state) ? ' and savings' : ''} before ${show(safe.until)}`
+    : `Free after bills${setAside(state) ? ' and savings' : ''} until ${safe.hasPay ? 'payday, ' : ''}${show(safe.until)}: ${peso(safe.perDay, 0)} a day`
 
   $('days').innerHTML = Array.from({ length: 15 }, (_, n) => {
     const d = addDays(today, n), due = soon.filter(p => p.date === d)
@@ -474,21 +589,45 @@ function render() {
     <button data-pay="${esc(p.key)}" aria-label="${p.amount > 0 ? 'Received' : 'Paid'}: ${esc(p.item.name)}, ${show(p.date)}">${p.amount > 0 ? 'Received' : 'Paid'}</button></li>`).join('') || '<li class="soft">Nothing is due.</li>'
 
   const every = { 7: 'Every week', 14: 'Every 2 weeks', m: 'Every month' }
-  $('items').innerHTML = state.items.map(i => `<li><div class="what"><strong>${esc(i.name)}</strong><span class="soft">${every[i.every]}${i.usd ? `, $${i.usd.rate}/hr × ${i.usd.hours} hrs/week at ₱${i.usd.fx}` : ''}${i.left != null ? `, ${peso(i.left)} left` : ''}</span></div>
+  $('items').innerHTML = state.items.map(i => `<li><div class="what"><strong>${esc(i.name)}</strong><span class="soft">${every[i.every]}${i.usd && !hidden ? `, $${i.usd.rate}/hr × ${i.usd.hours} hrs/week at ₱${i.usd.fx}` : ''}${i.left != null ? `, ${peso(i.left)} left${payoff(i)}` : ''}</span></div>
     <span class="num ${i.kind === 'in' ? 'plus' : ''}">${signed(i.kind === 'in' ? amountOf(i) : -amountOf(i))}</span><button class="plain" data-edit="${esc(i.id)}" aria-label="Edit ${esc(i.name)}">Edit</button></li>`).join('')
   $('monthly').textContent = peso(state.items.filter(i => i.left !== 0).reduce((s, i) => s + (i.kind === 'in' ? 1 : -1) * perMonth(i), 0), 0)
 
   const months = [...new Set([today.slice(0, 7), ...state.tx.map(t => t.date.slice(0, 7))])].sort().reverse()
   if (!months.includes(month)) month = months[0]
   $('month').innerHTML = options(months.map(m => [m, show(m + '-01', { month: 'long', year: 'numeric' })]), month)
-  const tx = state.tx.filter(t => t.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date))
-  const real = tx.filter(t => t.cat !== FIXED), sum = list => list.reduce((s, t) => s + t.amount, 0)
-  $('monthSum').textContent = tx.length ? `${peso(sum(real.filter(t => t.amount > 0)))} in, ${peso(-sum(real.filter(t => t.amount < 0)))} out` : 'No transactions in this month. Add one to start the history.'
-  const by = {}
-  for (const t of real) if (t.amount < 0) by[t.cat] = (by[t.cat] || 0) - t.amount
-  const top = Object.entries(by).sort((a, b) => b[1] - a[1])
+  const newest = (a, b) => b.date.localeCompare(a.date)
+  const inMonth = state.tx.filter(t => t.date.startsWith(month) && t.cat !== FIXED), sum = list => list.reduce((n, t) => n + t.amount, 0)
+  const out = -sum(inMonth.filter(t => t.amount < 0)), lastMonth = addDays(month + '-01', -1).slice(0, 7)
+  const before = Object.values(spentBy(state, lastMonth)).reduce((a, b) => a + b, 0)
+  $('monthSum').textContent = inMonth.length ? `${peso(sum(inMonth.filter(t => t.amount > 0)))} in, ${peso(out)} out.${before ? ` ${show(lastMonth + '-01', { month: 'long' })}: ${peso(before)} out.` : ''}` : 'No transactions in this month.'
+  const top = Object.entries(spentBy(state, month)).sort((a, b) => b[1] - a[1])
   $('cats').innerHTML = top.map(([c, v]) => `<li><div class="what">${esc(c)}<div class="bar" style="width:${v / top[0][1] * 100}%"></div></div><span class="num">${peso(v)}</span></li>`).join('')
-  $('history').innerHTML = tx.map(t => `<li><div class="what"><strong>${esc(t.name)}</strong><span class="soft">${show(t.date)}, ${t.move ? '' : esc(t.cat) + ', '}${walletName(t)}</span></div><span class="num ${t.amount > 0 ? 'plus' : ''}">${txAmount(t)}</span><button class="plain" data-del="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">Delete</button></li>`).join('')
+  const q = $('search').value.trim().toLowerCase()
+  const tx = state.tx.filter(t => q ? `${t.name} ${t.cat} ${walletName(t)}`.toLowerCase().includes(q) : t.date.startsWith(month)).sort(newest)
+  $('history').innerHTML = tx.map(t => `<li><div class="what"><strong>${esc(t.name)}</strong><span class="soft">${show(t.date, q ? { month: 'short', day: 'numeric', year: 'numeric' } : undefined)}, ${t.move ? '' : esc(t.cat) + ', '}${walletName(t)}</span></div><span class="num ${t.amount > 0 ? 'plus' : ''}">${txAmount(t)}</span><button class="plain" data-tx="${esc(t.id)}" aria-label="Edit ${esc(t.name)}">Edit</button></li>`).join('') || `<li class="soft">${q ? 'Nothing matches your search.' : 'No transactions in this month.'}</li>`
+
+  const spent = spentBy(state, today.slice(0, 7)), track = (part, over) => `<div class="track"><div class="${over ? 'over' : ''}" style="width:${Math.min(100, part * 100)}%"></div></div>`
+  $('budgets').innerHTML = Object.entries(state.budgets).map(([c, limit]) => {
+    const used = spent[c] || 0, left = cents(limit - used)
+    return `<li><div class="what"><strong>${esc(c)}</strong><span class="${left < 0 ? 'late' : 'soft'}">${peso(Math.abs(left))} ${left < 0 ? 'over budget' : 'left'}</span>${track(used / limit, left < 0)}</div><span class="num soft">${peso(used, 0)} of ${peso(limit, 0)}</span></li>`
+  }).join('') || '<li class="soft">Set a monthly limit for food, transport or any other category.</li>'
+  $('goals').innerHTML = state.goals.map(g => {
+    const left = cents(g.target - g.saved), months = g.by ? Math.max(1, daysBetween(today, g.by) / (365 / 12)) : 0
+    const plan = left <= 0 ? 'Reached' : g.by ? (g.by < today ? `${peso(left)} to go, date has passed` : `Save ${peso(left / months, 0)} a month until ${show(g.by, { month: 'short', day: 'numeric', year: 'numeric' })}`) : `${peso(left)} to go`
+    return `<li><div class="what"><strong>${esc(g.name)}</strong><span class="soft">${peso(g.saved, 0)} of ${peso(g.target, 0)}. ${plan}</span>${track(g.saved / g.target)}</div><button data-save="${esc(g.id)}" aria-label="Add to ${esc(g.name)}">Add</button><button class="plain" data-goal="${esc(g.id)}" aria-label="Edit ${esc(g.name)}">Edit</button></li>`
+  }).join('') || '<li class="soft">Add a goal, such as an emergency fund. Money you set aside stays in your wallet but is not shown as free.</li>'
+  const owed = d => cents(state.debts.filter(x => x.dir === d).reduce((n, x) => n + x.amount, 0))
+  $('debtSum').textContent = state.debts.length ? `Owed to you: ${peso(owed('in'))}. You owe: ${peso(owed('out'))}.` : ''
+  $('debts').innerHTML = state.debts.map(d => `<li><div class="what"><strong>${esc(d.name)}</strong><span class="soft">${d.dir === 'in' ? 'Owes you' : 'You owe'}${d.note ? ', ' + esc(d.note) : ''}</span></div><span class="num">${peso(d.amount)}</span><button data-settle="${esc(d.id)}" aria-label="Record payment: ${esc(d.name)}">${d.dir === 'in' ? 'Received' : 'Paid'}</button><button class="plain" data-debt="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">Edit</button></li>`).join('') || '<li class="soft">Nobody owes you, and you owe nobody.</li>'
+
+  const list = values => [...new Set(values)].map(v => `<option value="${esc(v)}">`).join('')
+  $('names').innerHTML = list(state.tx.filter(t => !t.key && !t.move && !t.debt && t.cat !== FIXED).sort(newest).map(t => t.name).slice(0, 60))
+  $('people').innerHTML = list([...state.debts.map(d => d.name), ...state.tx.filter(t => t.debt).map(t => t.debt.name)])
+  const average = averageDaily(state, today)
+  $('useAverage').hidden = !average
+  $('useAverage').textContent = average ? `Use my average, ${peso(average, 0)}` : ''
+  $('useAverage').value = average || ''
 
   const date = $('add').date
   date.min = state.startDate; date.max = today
@@ -497,16 +636,31 @@ function render() {
   drawChart()
 }
 
+function payoff(i) {
+  const last = i.left > 0 && pending({ ...state, items: [i] }, addDays(today, 10950)).at(-1)
+  return last ? `, last payment ${show(last.date, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''
+}
+function openPage(view) {
+  for (const p of document.querySelectorAll('[data-page]')) p.hidden = p.dataset.page !== view
+  for (const b of document.querySelectorAll('[data-view]')) b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
+  scrollTo(0, 0)
+  if (key) drawChart()
+}
+
 function drawChart() {
+  if (!$('chart').clientWidth) return
   const { points, rows } = forecast(state, today, 90)
   $('table').innerHTML = rows.map(r => `<tr><td>${show(r.date)}</td><td>${esc(r.item.name)}</td><td class="num">${signed(r.amount)}</td><td class="num">${peso(r.balance)}</td></tr>`).join('')
+  const low = points.reduce((a, b) => b.balance < a.balance ? b : a)
+  $('lowest').textContent = `Lowest point: ${peso(low.balance)} on ${show(low.date)}.`
+  $('lowest').className = low.balance < 0 ? 'late' : 'soft'
   const W = $('chart').clientWidth, H = 230, L = 52, R = 10, T = 14, B = 26
   const vals = points.map(p => p.balance), lo = Math.min(0, ...vals), hi = Math.max(1, ...vals)
   const raw = (hi - lo) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(k => k * mag >= raw) * mag
   const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step
   const x = n => L + n / 90 * (W - L - R), y = v => T + (y1 - v) / (y1 - y0) * (H - T - B)
   let grid = ''
-  for (let v = y0; v <= y1 + step / 2; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${Math.abs(v) < step / 2 ? 2 : 1}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toLocaleString('en', { notation: 'compact' })}</text>`
+  for (let v = y0; v <= y1 + step / 2; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${Math.abs(v) < step / 2 ? 2 : 1}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${hidden ? '' : v.toLocaleString('en', { notation: 'compact' })}</text>`
   for (const n of [0, 30, 60, 90]) grid += `<text x="${x(n)}" y="${H - 6}" text-anchor="${n === 90 ? 'end' : n ? 'middle' : 'start'}">${n ? show(points[n].date) : 'Today'}</text>`
   const path = points.map((p, n) => n ? `H${x(n)}V${y(p.balance)}` : `M${x(0)} ${y(p.balance)}`).join('')
   $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Balance goes from ${peso(vals[0], 0)} today to ${peso(vals[90], 0)} on ${show(points[90].date)}">${grid}<path d="${path}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round"/><line id="cross" y1="${T}" y2="${H - B}" stroke="var(--soft)" visibility="hidden"/><circle id="dot" r="5" fill="var(--blue)" stroke="var(--card)" stroke-width="2" visibility="hidden"/></svg><div id="tip" hidden></div>`
@@ -542,11 +696,119 @@ function payDialog(key) {
   p.amount > 0 ? 'Mark received' : 'Mark paid', '<button class="danger" value="skip" formnovalidate>Skip this one</button>', (how, f) => {
     if (how === 'skip') { state.skipped.push(key); return commit('Skipped. Your balance did not change.') }
     if (how !== 'ok') return
-    const amount = cents(+f.amount), before = p.item.left
-    if (before != null) p.item.left = Math.max(0, cents(before - amount))
-    state.tx.push({ id: newId(), key, itemId: p.item.id, off: before != null ? cents(before - p.item.left) : 0, date: f.date, acct: f.acct, name: p.item.name, cat: p.item.cat, amount: p.amount > 0 ? amount : -amount })
+    const amount = cents(+f.amount), off = payLoan(state, p.item.id, amount)
+    state.tx.push({ id: newId(), key, itemId: p.item.id, off, date: f.date, acct: f.acct, name: p.item.name, cat: p.item.cat, amount: p.amount > 0 ? amount : -amount })
     commit(`${p.item.name} marked ${word}.`)
   })
+}
+
+function txDialog(id) {
+  const t = state.tx.find(t => t.id === id), fixed = t.debt || t.cat === FIXED, value = Math.abs(t.move || t.amount)
+  ask(`<h2>${esc(t.name)}</h2><div class="fields">
+    ${fixed ? `<p class="wide">${txAmount(t)}. To change this amount, delete the entry and add it again.</p>` : `<label>Amount (₱)<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required value="${value}"></label>`}
+    ${t.move ? `<label>Direction<select name="dir">${options([['toCash', 'GoTyme to Cash'], ['toGotyme', 'Cash to GoTyme']], t.move > 0 ? 'toCash' : 'toGotyme')}</select></label>`
+    : `<label>Wallet<select name="acct">${options(WALLETS, t.acct || 'gotyme')}</select></label>`}
+    ${t.move || fixed ? '' : `${t.key ? '' : `<label>Type<select name="dir">${options([['out', 'Money out'], ['in', 'Money in']], t.amount > 0 ? 'in' : 'out')}</select></label>`}
+      <label>Category<select name="cat">${catOptions(t.cat)}</select></label>
+      <label class="wide">Name<input name="name" maxlength="80" required value="${esc(t.name)}"></label>`}
+    <label class="wide">Date<input name="date" type="date" required min="${state.startDate}" max="${today}" value="${t.date}"></label></div>`,
+  'Save', '<button class="danger" value="delete" formnovalidate>Delete</button>', (how, f) => {
+    if (how === 'delete') {
+      if (!confirm(`Delete ${t.name}, ${txAmount(t)}?`)) return
+      detach(state, t)
+      state.tx = state.tx.filter(x => x !== t)
+      return commit('Transaction deleted.')
+    }
+    if (how !== 'ok') return
+    t.date = f.date
+    if (f.acct) t.acct = f.acct
+    if (!fixed) {
+      const amount = cents(+f.amount)
+      if (t.move) t.move = f.dir === 'toCash' ? amount : -amount
+      else {
+        // Only a new amount touches the loan: its balance may have been corrected by hand since.
+        if (t.itemId && amount !== Math.abs(t.amount)) { detach(state, t); t.off = payLoan(state, t.itemId, amount) }
+        t.amount = (f.dir ? f.dir === 'in' : t.amount > 0) ? amount : -amount
+        t.cat = f.cat
+        t.name = f.name.trim() || f.cat
+      }
+    }
+    commit('Saved.')
+  })
+}
+function budgetDialog() {
+  const names = [...new Set([...CATS.filter(c => !NOT_BUDGET.includes(c)), ...Object.keys(state.budgets)])]
+  ask(`<h2>Monthly budgets</h2><p class="soft" style="margin-bottom:12px">Leave a box empty for no limit.</p><div class="fields">${names.map((c, n) => `<label>${esc(c)} (₱)<input name="b${n}" type="number" min="1" step="0.01" inputmode="decimal" value="${state.budgets[c] ?? ''}"></label>`).join('')}</div>`, 'Save budgets', '', (how, f) => {
+    if (how !== 'ok') return
+    state.budgets = Object.fromEntries(names.map((c, n) => [c, cents(+f['b' + n])]).filter(([, v]) => v > 0))
+    commit('Budgets saved.')
+  })
+}
+function goalDialog(id) {
+  const g = state.goals.find(g => g.id === id) || { name: '', target: '', saved: 0, by: null }
+  ask(`<h2>${id ? 'Edit goal' : 'Add a goal'}</h2><div class="fields">
+    <label class="wide">Name<input name="name" maxlength="80" placeholder="Emergency fund" required value="${esc(g.name)}"></label>
+    <label>Target (₱)<input name="target" type="number" min="1" step="0.01" inputmode="decimal" required value="${g.target}"></label>
+    <label>Set aside so far (₱)<input name="saved" type="number" min="0" step="0.01" inputmode="decimal" required value="${g.saved}"></label>
+    <label class="wide">Reach it by (optional)<input name="by" type="date" value="${g.by || ''}"></label></div>`,
+  'Save goal', id ? '<button class="danger" value="delete" formnovalidate>Delete</button>' : '', (how, f) => {
+    if (how === 'delete') { if (confirm(`Delete ${g.name}? The money you set aside becomes free to spend.`)) { state.goals = state.goals.filter(x => x !== g); commit('Goal deleted.') } return }
+    if (how !== 'ok') return
+    Object.assign(g, { name: f.name.trim() || 'Goal', target: cents(+f.target), saved: cents(+f.saved), by: f.by || null })
+    if (!id) state.goals.push({ id: newId(), ...g })
+    commit('Goal saved.')
+  })
+}
+function saveDialog(id) {
+  const g = state.goals.find(g => g.id === id)
+  ask(`<h2>Set money aside: ${esc(g.name)}</h2><label>Amount (₱)<input name="amount" type="number" min="${-g.saved}" step="0.01" required></label>
+    <p class="soft" style="margin-top:8px">The money stays in your wallet. Use a minus amount to take some back.</p>`, 'Set aside', '', (how, f) => {
+    if (how !== 'ok') return
+    g.saved = Math.max(0, cents(g.saved + +f.amount))
+    commit('Goal updated.')
+  })
+}
+function debtDialog(id) {
+  const d = state.debts.find(d => d.id === id) || { name: '', amount: '', dir: 'in', note: '' }
+  ask(`<h2>${id ? 'Edit money owed' : 'Add money owed'}</h2><div class="fields">
+    <label>Person<input name="name" maxlength="40" list="people" autocomplete="off" required value="${esc(d.name)}"></label>
+    <label>Amount (₱)<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required value="${d.amount}"></label>
+    <label>Who owes?<select name="dir">${options([['in', 'They owe me'], ['out', 'I owe them']], d.dir)}</select></label>
+    <label>What for?<input name="note" maxlength="80" value="${esc(d.note || '')}"></label></div>
+    <p class="soft" style="margin-top:8px">This does not change your balance until money is paid.</p>`,
+  'Save', id ? '<button class="danger" value="delete" formnovalidate>Delete</button>' : '', (how, f) => {
+    if (how === 'delete') { if (confirm(`Delete this? No payment is recorded.`)) { state.debts = state.debts.filter(x => x !== d); commit('Deleted.') } return }
+    if (how !== 'ok') return
+    Object.assign(d, { name: f.name.trim() || 'Someone', amount: cents(+f.amount), dir: f.dir, note: f.note.trim() })
+    if (!id) state.debts.push({ id: newId(), ...d })
+    commit('Saved.')
+  })
+}
+function settleDialog(id) {
+  const d = state.debts.find(d => d.id === id), word = d.dir === 'in' ? 'received' : 'paid'
+  ask(`<h2>${d.dir === 'in' ? 'Payment from' : 'Payment to'} ${esc(d.name)}</h2><div class="fields">
+    <label>Amount ${word} (₱)<input name="amount" type="number" min="0.01" max="${d.amount}" step="0.01" inputmode="decimal" required value="${d.amount}"></label>
+    <label>Wallet<select name="acct">${options(WALLETS, 'gotyme')}</select></label>
+    <label class="wide">Date ${word}<input name="date" type="date" required min="${state.startDate}" max="${today}" value="${today}"></label></div>`, `Mark ${word}`, '', (how, f) => {
+    if (how !== 'ok') return
+    const amount = cents(+f.amount)
+    state.tx.push({ id: newId(), debt: { ...d }, date: f.date, acct: f.acct, name: `${d.dir === 'in' ? 'From' : 'To'} ${d.name}${d.note ? ': ' + d.note : ''}`, cat: 'Paid back', amount: d.dir === 'in' ? amount : -amount })
+    d.amount = cents(d.amount - amount)
+    if (d.amount <= 0) state.debts = state.debts.filter(x => x !== d)
+    commit('Payment recorded.')
+  })
+}
+// iPhone Home Screen apps cannot download files, so phones get the share sheet.
+async function saveFile(name, text, type) {
+  const file = new File([text], name, { type })
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }) } catch (e) { if (e.name === 'AbortError') return }
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(file)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
 function itemDialog(id) {
@@ -556,7 +818,8 @@ function itemDialog(id) {
     <label class="wide">Name<input name="name" maxlength="80" required value="${esc(i.name)}"></label>
     ${i.usd ? `<label>Pay per hour ($)<input name="rate" type="number" min="0.01" step="0.01" required value="${i.usd.rate}"></label>
       <label>Hours per week<input name="hours" type="number" min="0.5" step="0.5" required value="${i.usd.hours}"></label>
-      <label>Pesos per $1<input name="fx" type="number" min="0.01" step="0.0001" required value="${i.usd.fx}"></label>`
+      <label>Pesos per $1<input name="fx" type="number" min="0.01" step="0.0001" required value="${i.usd.fx}"></label>
+      <button type="button" id="rate">Use today's rate</button>`
     : `<label>Amount (₱)<input name="amount" type="number" min="0.01" step="0.01" required value="${i.amount}"></label>
       <label>Type<select name="kind">${options([['out', 'Money out'], ['in', 'Money in']], i.kind)}</select></label>
       <label>Category<select name="cat">${catOptions(i.cat)}</select></label>`}
@@ -592,35 +855,60 @@ $('add').onsubmit = e => {
   const form = e.target, f = Object.fromEntries(new FormData(form)), amount = cents(+f.amount)
   if (f.kind.startsWith('to')) state.tx.push({ id: newId(), date: f.date, name: 'Moved money', cat: 'Transfer', amount: 0, move: f.kind === 'toCash' ? amount : -amount })
   else state.tx.push({ id: newId(), date: f.date, acct: f.acct, name: f.name.trim() || f.cat, cat: f.cat, amount: f.kind === 'in' ? amount : -amount })
+  const share = f.kind === 'out' ? Math.min(amount, cents(+f.share || 0)) : 0
+  if (share > 0) state.debts.push({ id: newId(), name: f.person.trim() || 'Someone', amount: share, dir: 'in', note: f.name.trim() })
   month = f.date.slice(0, 7)
-  form.elements.amount.value = form.elements.name.value = ''
+  form.elements.amount.value = form.elements.name.value = form.elements.share.value = ''
+  $('split').open = false
   form.amount.focus()
-  commit('Transaction added.')
+  commit(share > 0 ? 'Transaction added. Their share is in Plan, Money owed.' : 'Transaction added.')
 }
 document.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset
   if (!d) return
   if (d.pay) payDialog(d.pay)
   if (d.edit) itemDialog(d.edit)
-  if (d.del) {
-    const t = state.tx.find(t => t.id === d.del)
-    if (!confirm(`Delete ${t.name}, ${txAmount(t)}?`)) return
-    state.tx = state.tx.filter(x => x !== t)
-    const item = state.items.find(i => i.id === t.itemId)
-    if (item?.left != null && t.off) item.left = cents(item.left + t.off)
-    commit('Transaction deleted.')
-  }
+  if (d.view) openPage(d.view)
+  if (d.tx) txDialog(d.tx)
+  if (d.goal) goalDialog(d.goal)
+  if (d.save) saveDialog(d.save)
+  if (d.debt) debtDialog(d.debt)
+  if (d.settle) settleDialog(d.settle)
+  if (e.target.id === 'rate') todaysRate(e.target)
 })
+async function todaysRate(button) {
+  button.disabled = true
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD', { referrerPolicy: 'no-referrer' }), fx = (await res.json()).rates.PHP
+    if (!(fx > 0)) throw Error()
+    button.form.elements.fx.value = fx.toFixed(2)
+    button.textContent = 'Rate updated'
+  } catch { button.textContent = 'Rate not available' }
+  button.disabled = false
+}
 $('newItem').onclick = () => itemDialog()
+function showEye() {
+  $('slash').style.display = hidden ? '' : 'none'
+  const label = hidden ? 'Show amounts' : 'Hide amounts'
+  $('eye').setAttribute('aria-label', label)
+  $('eye').title = label
+}
+$('eye').onclick = () => {
+  hidden = !hidden
+  localStorage.setItem('finance-hide', hidden ? '1' : '0')
+  showEye()
+  render()
+}
+showEye()
+$('newGoal').onclick = () => goalDialog()
+$('newDebt').onclick = () => debtDialog()
+$('setBudgets').onclick = budgetDialog
+$('search').oninput = render
+$('useAverage').onclick = e => { state.daily = +e.target.value; commit('Daily spending updated.') }
+$('csv').onclick = () => saveFile(`finance-${today}.csv`, toCsv([...state.tx].sort((a, b) => a.date.localeCompare(b.date))), 'text/csv')
 $('month').onchange = e => { month = e.target.value; render() }
 $('daily').oninput = e => { state.daily = Math.max(0, +e.target.value || 0); commit() }
-$('save').onclick = () => {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }))
-  a.download = `finance-backup-${today}.json`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-}
+$('save').onclick = () => saveFile(`finance-backup-${today}.json`, JSON.stringify(state, null, 2), 'application/json')
 $('load').onclick = () => $('file').click()
 $('file').onchange = async e => {
   const file = e.target.files[0]
@@ -629,10 +917,18 @@ $('file').onchange = async e => {
   let s
   try { s = JSON.parse(await file.text()) } catch {}
   if (!validState(s)) return note('That file is not a finance tracker backup. Nothing changed.')
-  if (confirm('Replace everything in the tracker with this backup?')) { state = s; commit('Backup loaded.') }
+  if (confirm('Replace everything in the tracker with this backup?')) { state = upgrade(s); commit('Backup loaded.') }
 }
 addEventListener('resize', () => { if (key) drawChart() })
-document.addEventListener('visibilitychange', () => { if (!document.hidden && key) { render(); sync() } })
+const LOCK_AFTER = 15 * 60000
+let hiddenAt = 0
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { hiddenAt = Date.now(); return }
+  if (!key) return
+  if (Date.now() - hiddenAt > LOCK_AFTER) { await saving; location.reload(); return }
+  render()
+  sync()
+})
 addEventListener('online', sync)
 setInterval(() => { if (!document.hidden) sync() }, 30000)
 $('add').cat.innerHTML = catOptions()
@@ -643,7 +939,14 @@ $('add').kind.onchange = e => {
     const field = $('add').elements[k]
     field.disabled = field.parentElement.hidden = e.target.value.startsWith('to')
   }
+  $('split').hidden = e.target.value !== 'out'
 }
+// A name used before brings back its category.
+$('add').elements.name.onchange = e => {
+  const name = e.target.value.trim().toLowerCase(), last = state.tx.findLast(t => !t.key && !t.move && !t.debt && t.name.toLowerCase() === name)
+  if (last && CATS.includes(last.cat)) $('add').cat.value = last.cat
+}
+openPage('home')
 </script>
 </body>
 </html>

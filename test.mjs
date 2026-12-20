@@ -2,8 +2,8 @@
 import assert from 'node:assert'
 import { readFileSync } from 'node:fs'
 const code = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1]
-const { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt } =
-  new Function(code + ';return { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt }')()
+const { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv } =
+  new Function(code + ';return { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv }')()
 const today = '2030-01-01'
 const sample = () => ({
   ...defaults(today), startBalance: 1000,
@@ -47,4 +47,27 @@ assert.deepEqual(await unseal(box, key), both)
 assert(!JSON.stringify(box).includes('Rent')); assert.notEqual((await seal(both, key, salt)).data, box.data)
 await assert.rejects(async () => unseal(box, await deriveKey('wrong horse battery', salt)))
 await assert.rejects(() => unseal({ ...box, data: 'AAAA' + box.data.slice(4) }, key))
+
+// data from the first version: opens, and syncs with the new fields
+const old = sample(); for (const k of ['budgets', 'goals', 'debts']) delete old[k]
+assert(validState(old)); assert.deepEqual(upgrade(old), sample())
+const A = upgrade(old), B = upgrade(old), O = upgrade(old)
+A.budgets.Food = 100; B.budgets.Fun = 50; A.goals.push({ id: 'g', name: 'Fund', target: 500, saved: 150, by: null })
+B.debts.push({ id: 'd', name: 'Sam', amount: 80, dir: 'in' })
+const AB = merge(O, A, B)
+assert.deepEqual(AB.budgets, { Food: 100, Fun: 50 }); assert.equal(AB.goals.length + AB.debts.length, 2); assert(validState(AB))
+const gone = structuredClone(AB); delete gone.budgets.Food
+assert.deepEqual(merge(AB, gone, AB).budgets, { Fun: 50 })
+assert.equal(safeToSpend(AB, today).amount, 600 - 150)
+// deleting a payment puts the loan or debt back
+const p = sample(); p.items[1].left = 350
+const t1 = { id: 'x', itemId: 'loan', amount: -300, date: today, off: payLoan(p, 'loan', 300) }
+assert.equal(p.items[1].left, 50); detach(p, t1); assert.equal(p.items[1].left, 350); assert.equal(payLoan(p, 'rent', 5), 0)
+detach(p, { amount: 80, debt: { id: 'd', name: 'Sam', amount: 80, dir: 'in' } }); assert.equal(p.debts[0].amount, 80)
+detach(p, { amount: 20, debt: { id: 'd' } }); assert.equal(p.debts[0].amount, 100)
+// spending totals ignore corrections; the average ignores bills
+p.tx = [{ date: today, cat: 'Food', amount: -70 }, { date: today, cat: 'Balance correction', amount: -9 }, { date: today, cat: 'Rent', key: 'k', amount: -400 }, { date: today, cat: 'Food', amount: 5 }]
+assert.deepEqual(spentBy(p, '2030-01'), { Food: 70, Rent: 400 })
+assert.equal(averageDaily(p, '2030-01-06'), null); assert.equal(averageDaily(p, '2030-01-07'), 10)
+assert(toCsv([{ date: today, name: '=1+1 "a" b', cat: 'Food', amount: -5 }]).endsWith(`"'=1+1 ""a"" b","Food","GoTyme","-5","0"`))
 console.log('ok')
