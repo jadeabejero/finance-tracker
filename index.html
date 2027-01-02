@@ -144,10 +144,6 @@ label input,label select{margin-top:5px;color:var(--ink);font-weight:500}
 
 /* Status & Demo Banners */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.topbar-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.mode-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--card);border:var(--border-w) solid var(--line);gap:2px}
-.mode-seg button{min-height:30px;padding:4px 11px;font-size:.8rem;border:0;border-radius:999px;background:transparent;color:var(--soft)}
-.mode-seg button[aria-pressed="true"]{background:var(--blue);color:var(--blue-ink)}
 :root[data-mode="simple"] [data-adv]{display:none!important}
 :root[data-mode="simple"] .wallets{grid-template-columns:repeat(3,minmax(0,1fr))}
 :root[data-mode="simple"] [data-page="history"] .grid{grid-template-columns:minmax(0,1fr)}
@@ -394,13 +390,7 @@ h3 + .rows li:first-child{border-top:0}
 <main hidden>
   <div class="topbar">
     <p class="soft" id="sync" role="status"></p>
-    <div class="topbar-acts">
-      <div class="mode-seg" role="group" aria-label="Interface mode">
-        <button type="button" data-mode-pick="simple" aria-pressed="false" data-i18n="modeSimple">Simple</button>
-        <button type="button" data-mode-pick="advanced" aria-pressed="true" data-i18n="modeAdvanced">Advanced</button>
-      </div>
-      <button type="button" class="sm tonal" id="openRecap" data-adv data-i18n="shareRecap">Share recap</button>
-    </div>
+    <button type="button" class="sm tonal" id="openRecap" data-adv data-i18n="shareRecap">Share recap</button>
   </div>
 
   <div class="demo-bar" id="demoBar" hidden>
