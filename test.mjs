@@ -2,8 +2,8 @@
 import assert from 'node:assert'
 import { readFileSync } from 'node:fs'
 const code = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1]
-const { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv } =
-  new Function(code + ';return { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv }')()
+const { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState } =
+  new Function(code + ';return { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState }')()
 const today = '2030-01-01'
 const sample = () => ({
   ...defaults(today), startBalance: 1000,
@@ -43,31 +43,70 @@ assert.deepEqual(merge(base, local, base).tx.map(t => t.id).sort(), ['keep', 'l'
 
 // encryption: round trip, wrong password, changed data
 const salt = newSalt(), key = await deriveKey('correct horse battery', salt), box = await seal(both, key, salt)
+assert(isEncryptedBox(box)); assert(!isEncryptedBox(both))
 assert.deepEqual(await unseal(box, key), both)
 assert(!JSON.stringify(box).includes('Rent')); assert.notEqual((await seal(both, key, salt)).data, box.data)
 await assert.rejects(async () => unseal(box, await deriveKey('wrong horse battery', salt)))
 await assert.rejects(() => unseal({ ...box, data: 'AAAA' + box.data.slice(4) }, key))
 
-// data from the first version: opens, and syncs with the new fields
-const old = sample(); for (const k of ['budgets', 'goals', 'debts']) delete old[k]
+// data from earlier versions: opens, and syncs with the new fields
+const old = sample(); for (const k of ['budgets', 'goals', 'debts', 'currency', 'wallets']) delete old[k]
 assert(validState(old)); assert.deepEqual(upgrade(old), sample())
 const A = upgrade(old), B = upgrade(old), O = upgrade(old)
 A.budgets.Food = 100; B.budgets.Fun = 50; A.goals.push({ id: 'g', name: 'Fund', target: 500, saved: 150, by: null })
 B.debts.push({ id: 'd', name: 'Sam', amount: 80, dir: 'in' })
+A.currency = 'USD'; B.wallets = { primary: 'Checking', secondary: 'Pocket' }
 const AB = merge(O, A, B)
 assert.deepEqual(AB.budgets, { Food: 100, Fun: 50 }); assert.equal(AB.goals.length + AB.debts.length, 2); assert(validState(AB))
+assert.equal(AB.currency, 'USD'); assert.deepEqual(AB.wallets, { primary: 'Checking', secondary: 'Pocket' })
 const gone = structuredClone(AB); delete gone.budgets.Food
 assert.deepEqual(merge(AB, gone, AB).budgets, { Fun: 50 })
 assert.equal(safeToSpend(AB, today).amount, 600 - 150)
+
 // deleting a payment puts the loan or debt back
 const p = sample(); p.items[1].left = 350
 const t1 = { id: 'x', itemId: 'loan', amount: -300, date: today, off: payLoan(p, 'loan', 300) }
 assert.equal(p.items[1].left, 50); detach(p, t1); assert.equal(p.items[1].left, 350); assert.equal(payLoan(p, 'rent', 5), 0)
 detach(p, { amount: 80, debt: { id: 'd', name: 'Sam', amount: 80, dir: 'in' } }); assert.equal(p.debts[0].amount, 80)
 detach(p, { amount: 20, debt: { id: 'd' } }); assert.equal(p.debts[0].amount, 100)
+
 // spending totals ignore corrections; the average ignores bills
 p.tx = [{ date: today, cat: 'Food', amount: -70 }, { date: today, cat: 'Balance correction', amount: -9 }, { date: today, cat: 'Rent', key: 'k', amount: -400 }, { date: today, cat: 'Food', amount: 5 }]
 assert.deepEqual(spentBy(p, '2030-01'), { Food: 70, Rent: 400 })
 assert.equal(averageDaily(p, '2030-01-06'), null); assert.equal(averageDaily(p, '2030-01-07'), 10)
 assert(toCsv([{ date: today, name: '=1+1 "a" b', cat: 'Food', amount: -5 }]).endsWith(`"'=1+1 ""a"" b","Food","GoTyme","-5","0"`))
+assert(toCsv([{ date: today, name: 'Coffee', cat: 'Food', amount: -5 }], { primary: 'Checking', secondary: 'Wallet' }).includes('"Checking"'))
+
+// themes, currencies, goals milestones, monthly health, templates, and demo state
+assert.equal(THEMES.length, 6)
+assert.equal(new Set(THEMES.map(t => t.id)).size, 6)
+assert(THEMES.every(t => t.id && t.name && t.hero && t.accent && t.page))
+assert(GOAL_ICONS.length >= 6)
+assert.equal(currencyOf({ currency: 'USD' }).symbol, '$')
+assert.equal(currencyOf({}).symbol, '₱')
+assert.deepEqual(walletLabels({}), { primary: 'GoTyme', secondary: 'Cash' })
+
+const g1 = goalStats({ target: 1000, saved: 750, by: '2030-06-01' }, today)
+assert.equal(g1.pct, 75); assert.equal(g1.done, false); assert.equal(g1.milestone, '75% Almost there'); assert(g1.perMonthNeeded > 0)
+const g2 = goalStats({ target: 1000, saved: 1000, by: null }, today)
+assert.equal(g2.done, true); assert.equal(g2.milestone, 'Goal reached')
+
+const demo = demoState('2030-02-15', 'PHP')
+assert(validState(demo))
+assert.equal(demo.demo, true)
+assert(demo.goals.length === 3 && demo.items.length === 4)
+const health = monthHealth(demo, '2030-02-15')
+assert(health.income > 0 && health.expenses > 0 && health.streak >= 3)
+const tpls = quickTemplates(demo)
+assert(tpls.length >= 3 && tpls[0].name === 'Iced Coffee' && tpls[0].count === 2)
+
+// internationalization: 22 currencies, 8 languages, region detection, scaled zero-decimal demo
+assert.equal(Object.keys(CURRENCIES).length, 22)
+assert.equal(LANGUAGES.length, 8)
+assert.deepEqual(detectRegion('ja-JP', 'Asia/Tokyo'), { lang: 'ja', currency: 'JPY', wallets: { primary: 'Bank', secondary: 'Cash' } })
+assert.deepEqual(detectRegion('es-MX', 'America/Mexico_City'), { lang: 'es', currency: 'MXN', wallets: { primary: 'Bank', secondary: 'Cash' } })
+assert.deepEqual(detectRegion('en-PH', 'Asia/Manila'), { lang: 'en', currency: 'PHP', wallets: { primary: 'GoTyme', secondary: 'Cash' } })
+assert.deepEqual(detectRegion('de-DE', 'Europe/Berlin'), { lang: 'de', currency: 'EUR', wallets: { primary: 'Bank', secondary: 'Cash' } })
+const demoJpy = demoState('2030-02-15', 'JPY')
+assert(validState(demoJpy) && demoJpy.currency === 'JPY' && demoJpy.wallets.primary === 'Bank' && Number.isInteger(demoJpy.startBalance))
 console.log('ok')

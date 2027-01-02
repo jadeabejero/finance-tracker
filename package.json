@@ -1,0 +1,29 @@
+{
+  "name": "finance-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Encrypted personal finance tracker for iOS, Android, and Web",
+  "scripts": {
+    "test": "node test.mjs",
+    "sync:web": "node scripts/sync-web.mjs",
+    "assets": "node scripts/build-assets.mjs && npx capacitor-assets generate --android --ios",
+    "cap:sync": "npm run sync:web && npx cap sync",
+    "android:open": "npm run sync:web && npx cap sync android && npx cap open android",
+    "ios:open": "npm run sync:web && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^9.2.1"
+  }
+}

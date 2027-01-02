@@ -1,0 +1,15 @@
+node_modules/
+www/
+.DS_Store
+Thumbs.db
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+ios/App/Pods/
+ios/DerivedData/
+*.p12
+*.mobileprovision
+*.p8
