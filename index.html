@@ -582,7 +582,7 @@ h3 + .rows li:first-child{border-top:0}
             <li><div class="what"><strong>Encrypted backup</strong><span class="soft">Password-protected (.enc.json). Safe for iCloud or Google Drive.</span></div><button class="sm tonal" id="saveEnc">Save</button></li>
             <li data-adv><div class="what"><strong>Plain backup</strong><span class="soft">Unencrypted JSON. Keep private.</span></div><button class="sm" id="save">Save</button></li>
             <li><div class="what"><strong>Load a backup</strong><span class="soft">Supports encrypted (.enc.json) and plain (.json).</span></div><button class="sm" id="load">Load</button></li>
-            <li><div class="what"><strong>Export for Excel</strong><span class="soft">All transactions as a CSV file.</span></div><button class="sm" id="csv">Export</button></li>
+            <li><div class="what"><strong>Export to Excel / CSV</strong><span class="soft">Formatted .xlsx with Donut chart or full-data .csv. Choose what to include.</span></div><button class="sm tonal" id="csv">Export</button></li>
           </ul>
           <input type="file" id="file" accept=".json,application/json" hidden>
         </section>
@@ -662,6 +662,7 @@ h3 + .rows li:first-child{border-top:0}
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="note" role="status"></div>
 
+<script src="export.js"></script>
 <script id="logic">
 const DAY = 864e5
 const iso = t => new Date(t).toISOString().slice(0, 10)
@@ -2174,6 +2175,87 @@ function settleDialog(id) {
   })
 }
 
+async function saveBinaryFile(name, bytes, type) {
+  if (isNative && Plugins.Filesystem && Plugins.Share) {
+    try {
+      const { uri } = await Plugins.Filesystem.writeFile({ path: name, data: b64(bytes), directory: 'CACHE' })
+      await Plugins.Share.share({ title: name, url: uri, dialogTitle: 'Save or share ' + name })
+      return
+    } catch (e) { if (String(e?.message || '').toLowerCase().includes('cancel')) return }
+  }
+  const file = new File([bytes], name, { type })
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }) } catch (e) { if (e.name === 'AbortError') return }
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(file)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+function exportDialog() {
+  ask(`<h2>Export spreadsheet</h2>
+    <div class="fields">
+      <label class="wide">Format<select name="format">
+        <option value="xlsx" selected>Excel Workbook (.xlsx — formatted + Donut chart)</option>
+        <option value="csv">CSV Spreadsheet (.csv — all selected sections)</option>
+      </select></label>
+      <label class="wide">Date range<select name="range">
+        <option value="all" selected>All dates</option>
+        <option value="month">This month (${esc(today.slice(0, 7))})</option>
+        <option value="90d">Last 90 days</option>
+      </select></label>
+      <div class="wide" style="display:grid;gap:8px;margin-top:4px">
+        <span class="soft" style="font-weight:700">Include data:</span>
+        <label class="toggle-row"><input type="checkbox" name="summary" value="1" checked> Summary &amp; Spending Donut Chart</label>
+        <label class="toggle-row"><input type="checkbox" name="transactions" value="1" checked> Transactions &amp; Running Balance</label>
+        <label class="toggle-row"><input type="checkbox" name="budgets" value="1" checked> Monthly Budgets</label>
+        <label class="toggle-row"><input type="checkbox" name="goals" value="1" checked> Savings Goals</label>
+        <label class="toggle-row"><input type="checkbox" name="items" value="1" checked> Recurring Pay &amp; Bills</label>
+        <label class="toggle-row"><input type="checkbox" name="debts" value="1" checked> Money Owed</label>
+      </div>
+    </div>`, 'Download export', '', async (how, f) => {
+    if (how !== 'ok') return
+    const opts = {
+      format: f.format,
+      range: f.range,
+      summary: !!f.summary,
+      transactions: !!f.transactions,
+      budgets: !!f.budgets,
+      goals: !!f.goals,
+      items: !!f.items,
+      debts: !!f.debts,
+    }
+    if (!opts.summary && !opts.transactions && !opts.budgets && !opts.goals && !opts.items && !opts.debts) {
+      return note('Select at least one data section to export.')
+    }
+    const helpers = {
+      today,
+      wallets: wallets(),
+      currency: cur(),
+      primaryBalance: gotymeOf(state),
+      secondaryBalance: cashOf(state),
+      goalsTotal: setAside(state),
+      totalBalance: balanceOf(state),
+      spentThisMonth: spentBy(state, today.slice(0, 7)),
+      amountOf,
+    }
+    if (opts.format === 'xlsx' && window.FinanceExport?.buildXlsx) {
+      const bytes = window.FinanceExport.buildXlsx(state, opts, helpers)
+      await saveBinaryFile(`finance-${today}.xlsx`, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      haptic('success')
+      return note('Excel workbook exported (.xlsx).')
+    }
+    const csvText = window.FinanceExport?.buildFullCsv
+      ? window.FinanceExport.buildFullCsv(state, opts, helpers)
+      : toCsv([...state.tx].sort((a, b) => a.date.localeCompare(b.date)), wallets())
+    await saveFile(`finance-${today}.csv`, csvText, 'text/csv')
+    haptic('success')
+    note('CSV exported.')
+  })
+}
+
 async function saveFile(name, text, type) {
   if (isNative && Plugins.Filesystem && Plugins.Share) {
     try {
@@ -2368,7 +2450,7 @@ $('newDebt').onclick = () => debtDialog()
 $('setBudgets').onclick = budgetDialog
 $('search').oninput = render
 $('useAverage').onclick = e => { state.daily = +e.target.value; commit('Daily spending updated.') }
-$('csv').onclick = () => saveFile(`finance-${today}.csv`, toCsv([...state.tx].sort((a, b) => a.date.localeCompare(b.date)), wallets()), 'text/csv')
+$('csv').onclick = exportDialog
 $('month').onchange = e => { month = e.target.value; historyCat = ''; render() }
 $('daily').oninput = e => { state.daily = Math.max(0, +e.target.value || 0); commit() }
 $('saveEnc').onclick = async () => {

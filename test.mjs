@@ -1,9 +1,12 @@
 // Run: node test.mjs (all numbers are examples)
 import assert from 'node:assert'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const FinanceExport = require('./export.js')
 const code = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1]
-const { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, MODES, normalizeMode, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState } =
-  new Function(code + ';return { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, MODES, normalizeMode, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState }')()
+const { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, setAside, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, MODES, normalizeMode, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState } =
+  new Function(code + ';return { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, setAside, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, MODES, normalizeMode, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState }')()
 const today = '2030-01-01'
 const sample = () => ({
   ...defaults(today), startBalance: 1000,
@@ -112,4 +115,29 @@ assert(validState(demoJpy) && demoJpy.currency === 'JPY' && demoJpy.wallets.prim
 assert.deepEqual(MODES, ['simple', 'advanced'])
 assert.equal(normalizeMode('simple'), 'simple')
 assert.equal(normalizeMode('unknown'), 'advanced')
+
+// excel (.xlsx with donut chart) and full-data csv exporter
+const expHelpers = {
+  today: '2030-02-15',
+  wallets: demo.wallets,
+  currency: currencyOf(demo),
+  primaryBalance: gotymeOf(demo),
+  secondaryBalance: cashOf(demo),
+  goalsTotal: setAside(demo),
+  totalBalance: balanceOf(demo),
+  spentThisMonth: spentBy(demo, '2030-02'),
+  amountOf,
+}
+const fullCsv = FinanceExport.buildFullCsv(demo, { format: 'csv', range: 'all', summary: true, transactions: true, budgets: true, goals: true, items: true, debts: true }, expHelpers)
+for (const section of ['FINANCE TRACKER SUMMARY', 'SPENDING BY CATEGORY', 'TRANSACTIONS', 'MONTHLY BUDGETS', 'SAVINGS GOALS', 'RECURRING PAY AND BILLS', 'MONEY OWED']) {
+  assert(fullCsv.includes(section), `Missing CSV section: ${section}`)
+}
+const partialCsv = FinanceExport.buildFullCsv(demo, { format: 'csv', range: 'month', summary: false, transactions: true, budgets: false, goals: true, items: false, debts: false }, expHelpers)
+assert(partialCsv.includes('TRANSACTIONS') && partialCsv.includes('SAVINGS GOALS') && !partialCsv.includes('MONEY OWED'))
+
+const xlsxBytes = FinanceExport.buildXlsx(demo, { format: 'xlsx', range: 'all', summary: true, transactions: true, budgets: true, goals: true, items: true, debts: true }, expHelpers)
+assert(xlsxBytes instanceof Uint8Array && xlsxBytes.length > 2000)
+assert.equal(xlsxBytes[0], 0x50); assert.equal(xlsxBytes[1], 0x4b) // PK zip header
+const xlsxStr = Buffer.from(xlsxBytes).toString('utf8')
+assert(xlsxStr.includes('c:doughnutChart') && xlsxStr.includes('xl/charts/chart1.xml') && xlsxStr.includes('xl/drawings/drawing1.xml'))
 console.log('ok')

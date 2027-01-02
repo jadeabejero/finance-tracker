@@ -1,5 +1,5 @@
-const CACHE = 'finance-tracker-v1'
-const ASSETS = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png']
+const CACHE = 'finance-tracker-v2'
+const ASSETS = ['./', './index.html', './export.js', './privacy.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png']
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()))
