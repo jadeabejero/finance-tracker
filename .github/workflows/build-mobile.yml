@@ -31,8 +31,10 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
 
       - name: Install dependencies
         run: npm ci
@@ -47,7 +49,9 @@ jobs:
 
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -126,34 +130,36 @@ jobs:
           npm run sync:web
           npx cap sync ios
 
-      - name: Build Unsigned iOS Check (SPM / CocoaPods auto-detect)
+      - name: Build Unsigned iOS Device IPA (Sideloadly / AltStore ready)
         run: |
           set -euo pipefail
+          DERIVED="${{ runner.temp }}/ios-device-build"
           if [ -d "ios/App/App.xcworkspace" ]; then
-            echo "Building with CocoaPods workspace: ios/App/App.xcworkspace"
-            xcodebuild \
-              -workspace ios/App/App.xcworkspace \
-              -scheme App \
-              -configuration Debug \
-              -sdk iphonesimulator \
-              -destination 'generic/platform=iOS Simulator' \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="" \
-              build
+            TARGET_ARGS=(-workspace ios/App/App.xcworkspace)
           else
-            echo "Building with Swift Package Manager project: ios/App/App.xcodeproj"
-            xcodebuild \
-              -project ios/App/App.xcodeproj \
-              -scheme App \
-              -configuration Debug \
-              -sdk iphonesimulator \
-              -destination 'generic/platform=iOS Simulator' \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="" \
-              build
+            TARGET_ARGS=(-project ios/App/App.xcodeproj)
           fi
+          xcodebuild \
+            "${TARGET_ARGS[@]}" \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p "${{ runner.temp }}/ipa/Payload"
+          cp -R "$DERIVED/Build/Products/Release-iphoneos/App.app" "${{ runner.temp }}/ipa/Payload/FinanceTracker.app"
+          (cd "${{ runner.temp }}/ipa" && zip -qry "${{ runner.temp }}/FinanceTracker-unsigned.ipa" Payload)
+
+      - name: Upload Unsigned iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: finance-tracker-ios-unsigned-ipa
+          path: ${{ runner.temp }}/FinanceTracker-unsigned.ipa
+          if-no-files-found: error
 
       # ---------------------------------------------------------------------------
       # Optional Signed Release Archive + IPA + TestFlight Upload
