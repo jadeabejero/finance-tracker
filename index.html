@@ -442,8 +442,9 @@ h3 + .rows li:first-child{border-top:0}
       </div>
       <div class="starter-acts">
         <button class="main" id="quickBalance">Set starting balance</button>
+        <button class="tonal" id="quickIncome" data-i18n="addIncome">+ Add income</button>
         <button id="quickItem">Add pay or bill</button>
-        <button class="tonal" id="loadSampleBtn">Load sample data</button>
+        <button id="loadSampleBtn">Load sample data</button>
       </div>
     </div>
 
@@ -454,9 +455,9 @@ h3 + .rows li:first-child{border-top:0}
         <div class="p-foot" id="momBadge"></div>
       </div>
       <div class="pulse-card">
-        <span class="soft" data-i18n="savingsRate">Savings rate</span>
+        <div class="head" style="margin-bottom:0"><span class="soft" data-i18n="savingsRate">Savings rate</span><button type="button" class="sm tonal" id="addIncomeBtn" data-i18n="addIncome" style="min-height:28px;padding:3px 9px;font-size:.76rem">+ Add income</button></div>
         <span class="p-val num" id="savingsRate">—</span>
-        <div class="p-foot"><span class="soft" id="savingsSub">Log income &amp; expenses</span></div>
+        <div class="p-foot"><span class="soft" id="savingsSub">Add income to calculate</span></div>
       </div>
       <div class="pulse-card">
         <span class="soft" data-i18n="goalsFunded">Goals funded</span>
@@ -1101,7 +1102,7 @@ const I18N = {
     addGoal: '+ Add goal', setBudgets: 'Set budgets', addItem: '+ Add item', leftAvgMonth: 'Left in an average month',
     moneyOwed: 'Money owed', addShort: '+ Add', forecast90: 'Your balance, next 90 days',
     spendingBreakdown: 'Spending breakdown', transactions: 'Transactions', clearFilter: 'Clear filter', searchMonths: 'Search all months',
-    filterAll: 'All', spent: 'Spent', received: 'Received', transfer: 'Transfer', transfers: 'Transfers',
+    filterAll: 'All', spent: 'Spent', received: 'Income', transfer: 'Transfer', transfers: 'Transfers', addIncome: '+ Add income',
     appearance: 'Appearance', appearanceDesc: 'Saved per device. Includes dark mode and large-text AAA high contrast.',
     regionTitle: 'Language, currency and wallets', langDesc: '8 languages · dates & labels adapt automatically.',
     correctBalance: 'Correct balance', correctBtn: 'Correct', currencyWallets: 'Currency and wallet names', edit: 'Edit',
@@ -1121,7 +1122,7 @@ const I18N = {
     addGoal: '+ Nueva meta', setBudgets: 'Presupuestos', addItem: '+ Añadir', leftAvgMonth: 'Saldo mensual promedio',
     moneyOwed: 'Deudas', addShort: '+ Añadir', forecast90: 'Tu saldo, próximos 90 días',
     spendingBreakdown: 'Gastos por categoría', transactions: 'Movimientos', clearFilter: 'Quitar filtro', searchMonths: 'Buscar en todos los meses',
-    filterAll: 'Todo', spent: 'Gasto', received: 'Ingreso', transfer: 'Traspaso', transfers: 'Traspasos',
+    filterAll: 'Todo', spent: 'Gasto', received: 'Ingreso', transfer: 'Traspaso', transfers: 'Traspasos', addIncome: '+ Ingreso',
     appearance: 'Apariencia', appearanceDesc: 'Guardado por dispositivo. Incluye modo oscuro y alto contraste AAA.',
     regionTitle: 'Idioma, moneda y carteras', langDesc: '8 idiomas · fechas y etiquetas se adaptan al instante.',
     correctBalance: 'Ajustar saldo', correctBtn: 'Ajustar', currencyWallets: 'Moneda y nombres de carteras', edit: 'Editar',
@@ -1141,7 +1142,7 @@ const I18N = {
     addGoal: '+ Objectif', setBudgets: 'Définir budgets', addItem: '+ Ajouter', leftAvgMonth: 'Reste par mois moyen',
     moneyOwed: 'Dettes et prêts', addShort: '+ Ajouter', forecast90: 'Votre solde sur 90 jours',
     spendingBreakdown: 'Dépenses par catégorie', transactions: 'Transactions', clearFilter: 'Effacer le filtre', searchMonths: 'Rechercher sur tous les mois',
-    filterAll: 'Tout', spent: 'Dépensé', received: 'Reçu', transfer: 'Virement', transfers: 'Virements',
+    filterAll: 'Tout', spent: 'Dépensé', received: 'Revenu', transfer: 'Virement', transfers: 'Virements', addIncome: '+ Revenu',
     appearance: 'Apparence', appearanceDesc: 'Enregistré par appareil. Mode sombre et contraste élevé AAA inclus.',
     regionTitle: 'Langue, devise et comptes', langDesc: '8 langues · dates et catégories s’adaptent automatiquement.',
     correctBalance: 'Corriger le solde', correctBtn: 'Corriger', currencyWallets: 'Devise et noms des comptes', edit: 'Modifier',
@@ -1161,7 +1162,7 @@ const I18N = {
     addGoal: '+ Sparziel', setBudgets: 'Budgets setzen', addItem: '+ Eintrag', leftAvgMonth: 'Übrig im Monatsdurchschnitt',
     moneyOwed: 'Offene Beträge', addShort: '+ Neu', forecast90: 'Kontostand, nächste 90 Tage',
     spendingBreakdown: 'Ausgaben nach Kategorie', transactions: 'Buchungen', clearFilter: 'Filter löschen', searchMonths: 'Alle Monate durchsuchen',
-    filterAll: 'Alle', spent: 'Ausgabe', received: 'Einnahme', transfer: 'Umbuchung', transfers: 'Umbuchungen',
+    filterAll: 'Alle', spent: 'Ausgabe', received: 'Einkommen', transfer: 'Umbuchung', transfers: 'Umbuchungen', addIncome: '+ Einkommen',
     appearance: 'Darstellung', appearanceDesc: 'Pro Gerät gespeichert. Inkl. Dunkelmodus und AAA-Kontrast.',
     regionTitle: 'Sprache, Währung & Konten', langDesc: '8 Sprachen · Datumsformat & Kategorien passen sich an.',
     correctBalance: 'Kontostand korrigieren', correctBtn: 'Korrigieren', currencyWallets: 'Währung & Kontonamen', edit: 'Ändern',
@@ -1181,7 +1182,7 @@ const I18N = {
     addGoal: '+ Nova meta', setBudgets: 'Definir limites', addItem: '+ Item', leftAvgMonth: 'Sobra média mensal',
     moneyOwed: 'Acertos', addShort: '+ Novo', forecast90: 'Seu saldo nos próximos 90 dias',
     spendingBreakdown: 'Gastos por categoria', transactions: 'Transações', clearFilter: 'Limpar filtro', searchMonths: 'Buscar em todos os meses',
-    filterAll: 'Tudo', spent: 'Gasto', received: 'Recebido', transfer: 'Transferência', transfers: 'Transferências',
+    filterAll: 'Tudo', spent: 'Gasto', received: 'Renda', transfer: 'Transferência', transfers: 'Transferências', addIncome: '+ Renda',
     appearance: 'Aparência', appearanceDesc: 'Salvo por dispositivo. Inclui modo escuro e alto contraste AAA.',
     regionTitle: 'Idioma, moeda e carteiras', langDesc: '8 idiomas · datas e categorias adaptam-se automaticamente.',
     correctBalance: 'Corrigir saldo', correctBtn: 'Corrigir', currencyWallets: 'Moeda e nomes das carteiras', edit: 'Editar',
@@ -1201,7 +1202,7 @@ const I18N = {
     addGoal: '+ 目標追加', setBudgets: '予算設定', addItem: '+ 追加', leftAvgMonth: '月平均の余剰',
     moneyOwed: '貸し借り', addShort: '+ 追加', forecast90: '今後90日間の残高予測',
     spendingBreakdown: 'カテゴリ別支出', transactions: '取引履歴', clearFilter: '絞り込み解除', searchMonths: '全期間を検索',
-    filterAll: 'すべて', spent: '支出', received: '収入', transfer: '振替', transfers: '振替',
+    filterAll: 'すべて', spent: '支出', received: '収入', transfer: '振替', transfers: '振替', addIncome: '+ 収入を追加',
     appearance: '外観テーマ', appearanceDesc: '端末ごとに保存。ダークモード・シニア向けAAA高コントラスト対応。',
     regionTitle: '言語・通貨・ウォレット', langDesc: '8言語対応 · 日付と表示が自動切替されます。',
     correctBalance: '残高を調整', correctBtn: '調整', currencyWallets: '通貨とウォレット名', edit: '編集',
@@ -1221,7 +1222,7 @@ const I18N = {
     addGoal: '+ 목표 추가', setBudgets: '예산 설정', addItem: '+ 추가', leftAvgMonth: '월평균 여유 자금',
     moneyOwed: '빌려준/빌린 돈', addShort: '+ 추가', forecast90: '향후 90일 잔액 예측',
     spendingBreakdown: '카테고리별 지출', transactions: '거래 내역', clearFilter: '필터 해제', searchMonths: '전체 기간 검색',
-    filterAll: '전체', spent: '지출', received: '수입', transfer: '이체', transfers: '이체',
+    filterAll: '전체', spent: '지출', received: '수입', transfer: '이체', transfers: '이체', addIncome: '+ 수입 추가',
     appearance: '테마', appearanceDesc: '기기별 저장. 다크 모드 및 고대비 AAA 모드 포함.',
     regionTitle: '언어, 통화 및 지갑', langDesc: '8개 언어 · 날짜와 라벨이 자동 적용됩니다.',
     correctBalance: '잔액 보정', correctBtn: '보정', currencyWallets: '통화 및 지갑 이름', edit: '수정',
@@ -1241,7 +1242,7 @@ const I18N = {
     addGoal: '+ Bagong goal', setBudgets: 'Mag-set ng budget', addItem: '+ Dagdag', leftAvgMonth: 'Tira sa isang buwan',
     moneyOwed: 'Utang / Pautang', addShort: '+ Dagdag', forecast90: 'Balanse sa susunod na 90 araw',
     spendingBreakdown: 'Gastos bawat kategorya', transactions: 'Mga transaksyon', clearFilter: 'Alisin filter', searchMonths: 'Maghanap sa lahat ng buwan',
-    filterAll: 'Lahat', spent: 'Gastos', received: 'Pumasok', transfer: 'Lipat', transfers: 'Lipat',
+    filterAll: 'Lahat', spent: 'Gastos', received: 'Kita', transfer: 'Lipat', transfers: 'Lipat', addIncome: '+ Dagdag kita',
     appearance: 'Hitsura', appearanceDesc: 'Naka-save sa device. May dark mode at malaking tekstong AAA.',
     regionTitle: 'Wika, pera at wallets', langDesc: '8 wika · awtomatikong umaangkop ang petsa at label.',
     correctBalance: 'Itama ang balanse', correctBtn: 'Itama', currencyWallets: 'Pera at pangalan ng wallet', edit: 'Baguhin',
@@ -1316,6 +1317,11 @@ function applyMode(nextMode, save = true) {
   document.documentElement.dataset.mode = currentMode
   for (const btn of document.querySelectorAll('[data-mode-pick]')) {
     btn.setAttribute('aria-pressed', btn.dataset.modePick === currentMode ? 'true' : 'false')
+  }
+  if (currentMode === 'simple' && (historyCat || historyType !== 'all')) {
+    historyCat = ''; historyType = 'all'
+    for (const b of $('typeFilters').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.filterType === 'all' ? 'true' : 'false')
+    if (state) render()
   }
   if (save) {
     store.set(MODE_KEY, currentMode).catch(() => {})
@@ -2007,7 +2013,7 @@ function buildRecapCard() {
   // 4 stat rows
   const metrics = [
     ['Budgets on track', budgetsCount ? `${budgetsOk} of ${budgetsCount}` : 'No limits set'],
-    ['Savings goals funded', state.goals.length ? `${goalPct}% across ${state.goals.length} goals` : 'No goals yet'],
+    ['Savings goals funded', state.goals.length ? `${goalPct}% across ${state.goals.length} goal${state.goals.length === 1 ? '' : 's'}` : 'No goals yet'],
     ['Top spending category', topCat],
     ['Tracking streak', h.streak ? `${h.streak} day${h.streak === 1 ? '' : 's'} active` : 'Just getting started'],
   ]
@@ -2440,6 +2446,7 @@ function showKind() {
   $('moveDirWrap').hidden = !isMove
   $('nameWrap').hidden = isMove
   $('add').elements.name.disabled = isMove
+  $('add').elements.name.placeholder = kind === 'in' ? 'Salary, Freelance, Bonus...' : 'Groceries, Coffee, Transit...'
   $('catWrap').hidden = isMove
   $('acctWrap').hidden = isMove
   $('split').hidden = kind !== 'out'
@@ -2447,20 +2454,23 @@ function showKind() {
   if (kind === 'out' && $('add').elements.cat.value === 'Salary') renderCatGrid('Food')
 }
 $('add').onchange = e => { if (e.target.name === 'kind') showKind() }
-$('openAdd').onclick = () => {
+function openAddModal(defaultKind = 'out') {
   const f = $('add').elements
-  f.kind.value = 'out'
+  f.kind.value = defaultKind
   f.date.value = today
-  renderCatGrid('Food')
+  renderCatGrid(defaultKind === 'in' ? 'Salary' : 'Food')
   setAddAcct('gotyme')
   setMoveDir('toCash')
   const tpls = quickTemplates(state)
-  $('tplWrap').hidden = !tpls.length
+  $('tplWrap').hidden = defaultKind !== 'out' || !tpls.length
   $('tplChips').innerHTML = tpls.map((t, idx) => `<button type="button" class="chip" data-tpl-idx="${idx}">${esc(t.name)} · ${peso(t.amount, 0)}</button>`).join('')
   showKind()
   $('addDlg').showModal()
   f.amount.focus()
 }
+$('openAdd').onclick = () => openAddModal('out')
+$('addIncomeBtn').onclick = () => openAddModal('in')
+$('quickIncome').onclick = () => openAddModal('in')
 $('cancelAdd').onclick = () => $('addDlg').close()
 $('add').elements.name.onchange = e => {
   const name = e.target.value.trim().toLowerCase(), last = state.tx.findLast(t => !t.key && !t.move && !t.debt && t.name.toLowerCase() === name)
