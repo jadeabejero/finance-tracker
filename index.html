@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="classic">
+<html lang="en" data-theme="classic" data-mode="advanced">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Finance Tracker</title>
 <script>
-!function(){try{var t=localStorage.getItem('finance-theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'midnight':'classic';document.documentElement.dataset.theme=t}catch(e){}}()
+!function(){try{var t=localStorage.getItem('finance-theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'midnight':'classic';document.documentElement.dataset.theme=t;var m=localStorage.getItem('finance-mode');document.documentElement.dataset.mode=m==='simple'?'simple':'advanced'}catch(e){}}()
 </script>
 <style>
 :root, :root[data-theme="classic"]{
@@ -144,6 +144,13 @@ label input,label select{margin-top:5px;color:var(--ink);font-weight:500}
 
 /* Status & Demo Banners */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.topbar-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mode-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--card);border:var(--border-w) solid var(--line);gap:2px}
+.mode-seg button{min-height:30px;padding:4px 11px;font-size:.8rem;border:0;border-radius:999px;background:transparent;color:var(--soft)}
+.mode-seg button[aria-pressed="true"]{background:var(--blue);color:var(--blue-ink)}
+:root[data-mode="simple"] [data-adv]{display:none!important}
+:root[data-mode="simple"] .wallets{grid-template-columns:repeat(3,minmax(0,1fr))}
+:root[data-mode="simple"] [data-page="history"] .grid{grid-template-columns:minmax(0,1fr)}
 #sync{font-size:.84rem}
 .demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:var(--radius-sm);background:var(--blue-soft);border:var(--border-w) solid var(--blue);margin-bottom:14px}
 .demo-bar strong{color:var(--blue);font-size:.9rem}
@@ -387,7 +394,13 @@ h3 + .rows li:first-child{border-top:0}
 <main hidden>
   <div class="topbar">
     <p class="soft" id="sync" role="status"></p>
-    <button type="button" class="sm tonal" id="openRecap" data-i18n="shareRecap">Share recap</button>
+    <div class="topbar-acts">
+      <div class="mode-seg" role="group" aria-label="Interface mode">
+        <button type="button" data-mode-pick="simple" aria-pressed="false" data-i18n="modeSimple">Simple</button>
+        <button type="button" data-mode-pick="advanced" aria-pressed="true" data-i18n="modeAdvanced">Advanced</button>
+      </div>
+      <button type="button" class="sm tonal" id="openRecap" data-adv data-i18n="shareRecap">Share recap</button>
+    </div>
   </div>
 
   <div class="demo-bar" id="demoBar" hidden>
@@ -417,8 +430,8 @@ h3 + .rows li:first-child{border-top:0}
       </div>
       <div class="big num" id="safe"></div>
       <p id="safeText"></p>
-      <p class="soft" id="math"></p>
-      <div class="runway" aria-hidden="true"><div class="runway-track"><div class="runway-fill" id="runwayFill" style="width:100%"></div></div></div>
+      <p class="soft" id="math" data-adv></p>
+      <div class="runway" data-adv aria-hidden="true"><div class="runway-track"><div class="runway-fill" id="runwayFill" style="width:100%"></div></div></div>
       <div class="wallets" id="wallets"></div>
     </div>
 
@@ -434,7 +447,7 @@ h3 + .rows li:first-child{border-top:0}
       </div>
     </div>
 
-    <div class="pulse-grid" id="pulseGrid">
+    <div class="pulse-grid" id="pulseGrid" data-adv>
       <div class="pulse-card">
         <span class="soft" data-i18n="spentMonth">Spent this month</span>
         <span class="p-val num" id="monthSpent"></span>
@@ -458,13 +471,13 @@ h3 + .rows li:first-child{border-top:0}
           <div class="head"><h2 data-i18n="comingUp">Coming up</h2><button class="plain" data-view="plan" data-i18n="payAndBills">Pay &amp; bills</button></div>
           <div id="upcoming"></div>
         </section>
-        <section>
+        <section data-adv>
           <div class="head"><h2 data-i18n="savingsGoals">Savings goals</h2><button class="plain" data-view="plan" data-i18n="manage">Manage</button></div>
           <div class="goal-list" id="homeGoals"></div>
         </section>
       </div>
       <div class="col">
-        <section>
+        <section data-adv>
           <div class="head"><h2 data-i18n="budgetsMonth">Budgets this month</h2><button class="plain" data-view="plan" data-i18n="setLimits">Set limits</button></div>
           <ul class="rows" id="topBudgets"></ul>
         </section>
@@ -477,14 +490,14 @@ h3 + .rows li:first-child{border-top:0}
   </div>
 
   <div data-page="plan" hidden>
-    <div class="cash-strip" id="cashStrip"></div>
+    <div class="cash-strip" id="cashStrip" data-adv></div>
     <div class="grid" style="margin-top:0">
       <div class="col">
         <section>
           <div class="head"><h2 data-i18n="savingsGoals">Savings goals</h2><button class="tonal sm" id="newGoal" data-i18n="addGoal">+ Add goal</button></div>
           <div class="goal-list" id="goals"></div>
         </section>
-        <section>
+        <section data-adv>
           <div class="head"><h2 data-i18n="budgetsMonth">Budgets this month</h2><button class="sm" id="setBudgets" data-i18n="setBudgets">Set budgets</button></div>
           <ul class="rows" id="budgets"></ul>
         </section>
@@ -495,13 +508,13 @@ h3 + .rows li:first-child{border-top:0}
           <div id="items"></div>
           <div class="total gap"><span data-i18n="leftAvgMonth">Left in an average month</span><span class="num" id="monthly"></span></div>
         </section>
-        <section>
+        <section data-adv>
           <div class="head"><h2 data-i18n="moneyOwed">Money owed</h2><button class="sm" id="newDebt" data-i18n="addShort">+ Add</button></div>
           <div id="debts"></div>
         </section>
       </div>
     </div>
-    <section class="gap">
+    <section class="gap" data-adv>
       <div class="head"><h2 data-i18n="forecast90">Your balance, next 90 days</h2><span class="soft" id="forecastBadge"></span></div>
       <div id="chart"></div>
       <p class="soft" id="lowest"></p>
@@ -512,7 +525,7 @@ h3 + .rows li:first-child{border-top:0}
 
   <div data-page="history" hidden>
     <div class="grid" style="margin-top:0">
-      <div class="col">
+      <div class="col" data-adv>
         <section>
           <div class="head"><h2 data-i18n="spendingBreakdown">Spending breakdown</h2><select id="month" aria-label="Month" style="width:auto"></select></div>
           <p class="soft" id="monthSum"></p>
@@ -524,7 +537,7 @@ h3 + .rows li:first-child{border-top:0}
         <section>
           <div class="head"><h2 data-i18n="transactions">Transactions</h2><button class="plain" id="clearCatFilter" hidden data-i18n="clearFilter">Clear filter</button></div>
           <label><span data-i18n="searchMonths">Search all months</span><input id="search" type="search" placeholder="Name, category or wallet"></label>
-          <div class="chips gap" id="typeFilters" role="group" aria-label="Filter by type" style="margin-top:10px">
+          <div class="chips gap" id="typeFilters" data-adv role="group" aria-label="Filter by type" style="margin-top:10px">
             <button type="button" class="chip" data-filter-type="all" aria-pressed="true" data-i18n="filterAll">All</button>
             <button type="button" class="chip" data-filter-type="out" aria-pressed="false" data-i18n="spent">Spent</button>
             <button type="button" class="chip" data-filter-type="in" aria-pressed="false" data-i18n="received">Received</button>
@@ -539,6 +552,14 @@ h3 + .rows li:first-child{border-top:0}
   <div data-page="more" hidden>
     <div class="grid" style="margin-top:0">
       <div class="col">
+        <section>
+          <div class="head"><h2 data-i18n="modeTitle">Experience mode</h2></div>
+          <p class="soft" data-i18n="modeDesc">Simple hides charts, split bills, and forecast for calm daily tracking. Advanced shows all tools. Switching never deletes data.</p>
+          <div class="wallet-seg" style="margin-top:10px" role="group" aria-label="Experience mode">
+            <button type="button" data-mode-pick="simple" aria-pressed="false" data-i18n="modeSimple">Simple</button>
+            <button type="button" data-mode-pick="advanced" aria-pressed="true" data-i18n="modeAdvanced">Advanced</button>
+          </div>
+        </section>
         <section>
           <div class="head"><h2 data-i18n="appearance">Appearance</h2><span class="pill info">6 themes</span></div>
           <p class="soft" data-i18n="appearanceDesc">Saved per device. Includes dark mode and large-text AAA high contrast.</p>
@@ -558,9 +579,9 @@ h3 + .rows li:first-child{border-top:0}
           <div class="head"><h2 data-i18n="securitySync">Security and sync</h2></div>
           <ul class="rows">
             <li><div class="what"><strong>Lock now</strong><span class="soft">Require your password to unlock again.</span></div><button class="sm" id="lockNow">Lock</button></li>
-            <li><div class="what"><strong>Auto-lock timeout</strong><span class="soft">Locks automatically after switching apps.</span></div><select id="autoLockSel" aria-label="Auto-lock timeout" style="width:auto;min-width:110px"><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="0">Never</option></select></li>
+            <li data-adv><div class="what"><strong>Auto-lock timeout</strong><span class="soft">Locks automatically after switching apps.</span></div><select id="autoLockSel" aria-label="Auto-lock timeout" style="width:auto;min-width:110px"><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="0">Never</option></select></li>
             <li><div class="what"><strong>Change password</strong><span class="soft">Re-encrypts your vault with a new password.</span></div><button class="sm" id="changePass">Change</button></li>
-            <li><div class="what"><strong>GitHub cloud sync</strong><span class="soft" id="syncMeta">Local only on this device. Optional encrypted cross-device sync.</span></div><button class="sm" id="configSync">Configure</button></li>
+            <li data-adv><div class="what"><strong>GitHub cloud sync</strong><span class="soft" id="syncMeta">Local only on this device. Optional encrypted cross-device sync.</span></div><button class="sm" id="configSync">Configure</button></li>
             <li><div class="what"><strong>Erase this device</strong><span class="soft">Permanently removes local encrypted data from this device.</span></div><button id="wipeDevice" class="sm danger" style="margin-right:0">Erase</button></li>
           </ul>
         </section>
@@ -568,7 +589,7 @@ h3 + .rows li:first-child{border-top:0}
           <div class="head"><h2>Backup and export</h2></div>
           <ul class="rows">
             <li><div class="what"><strong>Encrypted backup</strong><span class="soft">Password-protected (.enc.json). Safe for iCloud or Google Drive.</span></div><button class="sm tonal" id="saveEnc">Save</button></li>
-            <li><div class="what"><strong>Plain backup</strong><span class="soft">Unencrypted JSON. Keep private.</span></div><button class="sm" id="save">Save</button></li>
+            <li data-adv><div class="what"><strong>Plain backup</strong><span class="soft">Unencrypted JSON. Keep private.</span></div><button class="sm" id="save">Save</button></li>
             <li><div class="what"><strong>Load a backup</strong><span class="soft">Supports encrypted (.enc.json) and plain (.json).</span></div><button class="sm" id="load">Load</button></li>
             <li><div class="what"><strong>Export for Excel</strong><span class="soft">All transactions as a CSV file.</span></div><button class="sm" id="csv">Export</button></li>
           </ul>
@@ -592,7 +613,7 @@ h3 + .rows li:first-child{border-top:0}
       <label><input type="radio" name="kind" value="move"><span data-i18n="transfer">Transfer</span></label>
     </fieldset>
 
-    <div class="wide tpl-box" id="tplWrap" hidden>
+    <div class="wide tpl-box" id="tplWrap" data-adv hidden>
       <span class="tpl-label">Quick repeat</span>
       <div class="chips" id="tplChips"></div>
     </div>
@@ -628,7 +649,7 @@ h3 + .rows li:first-child{border-top:0}
     </div>
 
     <label class="wide">Date<input name="date" type="date" required></label>
-    <details class="wide split" id="split"><summary>Someone will pay part of this back</summary><div class="fields">
+    <details class="wide split" id="split" data-adv><summary>Someone will pay part of this back</summary><div class="fields">
       <label>Person<input name="person" maxlength="40" list="people" autocomplete="off"></label>
       <label>Their share (<span id="splitSym">₱</span>)<input name="share" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
     </div></details>
@@ -724,6 +745,8 @@ const GOAL_ICONS = [
   ['grad', 'Education'],
   ['spark', 'Milestone'],
 ]
+const MODES = ['simple', 'advanced']
+const normalizeMode = m => m === 'simple' ? 'simple' : 'advanced'
 const currencyOf = s => CURRENCIES[s?.currency] || CURRENCIES.PHP
 const walletLabels = s => ({
   primary: (s?.wallets?.primary || DEFAULT_WALLETS.primary).trim() || DEFAULT_WALLETS.primary,
@@ -1000,6 +1023,7 @@ const THEME_KEY = 'finance-theme'
 const HIDE_KEY = 'finance-hide'
 const LOCK_KEY = 'finance-autolock'
 const LANG_KEY = 'finance-lang'
+const MODE_KEY = 'finance-mode'
 const DEFAULT_REPO = 'jadeabejero/finance-tracker'
 const DEFAULT_BRANCH = 'data'
 const MIN_LOCAL_PASSWORD = 8
@@ -1084,6 +1108,7 @@ const I18N = {
     securitySync: 'Security and sync', addTxTitle: 'Add a transaction', cancel: 'Cancel', addTxBtn: 'Add transaction',
     inGoals: 'In Goals', total: 'Total', onTrack: 'On track', watchDaily: 'Watch daily spend', shortBills: 'Short for bills',
     unlock: 'Unlock', createVault: 'Create encrypted vault',
+    modeSimple: 'Simple', modeAdvanced: 'Advanced', modeTitle: 'Experience mode', modeDesc: 'Simple hides charts, split bills, and forecast for calm daily tracking. Advanced shows all tools. Switching never deletes data.',
   },
   es: {
     confirmPass: 'Confirmar contraseña', language: 'Idioma', currency: 'Moneda', restoreGithub: 'Restaurar desde GitHub',
@@ -1103,6 +1128,7 @@ const I18N = {
     securitySync: 'Seguridad y sincronización', addTxTitle: 'Añadir movimiento', cancel: 'Cancelar', addTxBtn: 'Guardar',
     inGoals: 'En metas', total: 'Total', onTrack: 'En buen camino', watchDaily: 'Cuidar gasto diario', shortBills: 'Falta para pagos',
     unlock: 'Desbloquear', createVault: 'Crear bóveda cifrada',
+    modeSimple: 'Simple', modeAdvanced: 'Avanzado', modeTitle: 'Modo de uso', modeDesc: 'Simple oculta gráficos y pronósticos para uso diario. Avanzado muestra todo sin perder datos.',
   },
   fr: {
     confirmPass: 'Confirmer le mot de passe', language: 'Langue', currency: 'Devise', restoreGithub: 'Restaurer depuis GitHub',
@@ -1122,6 +1148,7 @@ const I18N = {
     securitySync: 'Sécurité et synchro', addTxTitle: 'Ajouter une transaction', cancel: 'Annuler', addTxBtn: 'Ajouter',
     inGoals: 'Objectifs', total: 'Total', onTrack: 'Sur la bonne voie', watchDaily: 'Surveiller dépenses', shortBills: 'Factures à couvrir',
     unlock: 'Déverrouiller', createVault: 'Créer le coffre chiffré',
+    modeSimple: 'Simple', modeAdvanced: 'Avancé', modeTitle: 'Mode d’interface', modeDesc: 'Simple masque graphiques et prévisions. Avancé affiche tous les outils sans effacer de données.',
   },
   de: {
     confirmPass: 'Passwort bestätigen', language: 'Sprache', currency: 'Währung', restoreGithub: 'Von GitHub wiederherstellen',
@@ -1141,6 +1168,7 @@ const I18N = {
     securitySync: 'Sicherheit & Sync', addTxTitle: 'Buchung hinzufügen', cancel: 'Abbrechen', addTxBtn: 'Speichern',
     inGoals: 'In Zielen', total: 'Gesamt', onTrack: 'Im Plan', watchDaily: 'Tagesbudget prüfen', shortBills: 'Deckung fehlt',
     unlock: 'Entsperren', createVault: 'Tresor erstellen',
+    modeSimple: 'Einfach', modeAdvanced: 'Erweitert', modeTitle: 'Ansichtsmodus', modeDesc: 'Einfach blendet Diagramme und Prognosen aus. Erweitert zeigt alle Werkzeuge ohne Datenverlust.',
   },
   pt: {
     confirmPass: 'Confirmar senha', language: 'Idioma', currency: 'Moeda', restoreGithub: 'Restaurar do GitHub',
@@ -1160,6 +1188,7 @@ const I18N = {
     securitySync: 'Segurança e sincronização', addTxTitle: 'Nova transação', cancel: 'Cancelar', addTxBtn: 'Adicionar',
     inGoals: 'Em metas', total: 'Total', onTrack: 'No caminho', watchDaily: 'Atenção ao gasto', shortBills: 'Falta para contas',
     unlock: 'Desbloquear', createVault: 'Criar cofre criptografado',
+    modeSimple: 'Simples', modeAdvanced: 'Avançado', modeTitle: 'Modo de uso', modeDesc: 'Simples oculta gráficos e previsões. Avançado mostra todas as ferramentas sem perder dados.',
   },
   ja: {
     confirmPass: 'パスワード（確認）', language: '言語', currency: '通貨', restoreGithub: 'GitHub同期から復元',
@@ -1179,6 +1208,7 @@ const I18N = {
     securitySync: 'セキュリティと同期', addTxTitle: '取引を記録', cancel: 'キャンセル', addTxBtn: '記録する',
     inGoals: '目標積立', total: '合計', onTrack: '順調', watchDaily: '使いすぎ注意', shortBills: '支払い不足',
     unlock: 'ロック解除', createVault: '暗号化ボールト作成',
+    modeSimple: 'シンプル', modeAdvanced: 'アドバンス', modeTitle: '表示モード', modeDesc: 'シンプルは毎日の記録に集中。アドバンスはグラフ・90日予測・全機能を表示。切替でデータは消えません。',
   },
   ko: {
     confirmPass: '비밀번호 확인', language: '언어', currency: '통화', restoreGithub: 'GitHub 동기화에서 복원',
@@ -1198,6 +1228,7 @@ const I18N = {
     securitySync: '보안 및 동기화', addTxTitle: '거래 추가', cancel: '취소', addTxBtn: '저장',
     inGoals: '목표 저축', total: '총액', onTrack: '순조로움', watchDaily: '지출 주의', shortBills: '고정비 부족',
     unlock: '잠금 해제', createVault: '암호화 금고 만들기',
+    modeSimple: '간편', modeAdvanced: '고급', modeTitle: '화면 모드', modeDesc: '간편 모드는 일상 기록에 집중합니다. 고급 모드는 차트·예측 등 모든 기능을 표시합니다.',
   },
   tl: {
     confirmPass: 'Ulitin ang password', language: 'Wika', currency: 'Pera (Currency)', restoreGithub: 'I-restore mula sa GitHub',
@@ -1217,6 +1248,7 @@ const I18N = {
     securitySync: 'Seguridad at sync', addTxTitle: 'Magdagdag ng transaksyon', cancel: 'Kanselahin', addTxBtn: 'Idagdag',
     inGoals: 'Nasa Goals', total: 'Kabuuan', onTrack: 'Maayos', watchDaily: 'Bantayan gastos', shortBills: 'Kulang sa bills',
     unlock: 'Buksan', createVault: 'Gumawa ng encrypted vault',
+    modeSimple: 'Simple', modeAdvanced: 'Advanced', modeTitle: 'Mode ng app', modeDesc: 'Tinatanggal ng Simple ang charts at forecast para madaling gamitin. Walang nabuburang data kapag nagpalit.',
   },
 }
 const CAT_I18N = {
@@ -1275,8 +1307,23 @@ let today = todayISO(), month = today.slice(0, 7), state, noteTimer
 let key, salt, token = '', syncCfg = { enabled: false, repo: DEFAULT_REPO, branch: DEFAULT_BRANCH }, base = null
 let saving = Promise.resolve(), syncing = false, again = false, timer
 let currentTheme = document.documentElement.dataset.theme || 'classic'
+let currentMode = normalizeMode(document.documentElement.dataset.mode)
 let historyType = 'all', historyCat = ''
 let moveDir = 'toCash'
+
+function applyMode(nextMode, save = true) {
+  currentMode = normalizeMode(nextMode)
+  document.documentElement.dataset.mode = currentMode
+  for (const btn of document.querySelectorAll('[data-mode-pick]')) {
+    btn.setAttribute('aria-pressed', btn.dataset.modePick === currentMode ? 'true' : 'false')
+  }
+  if (save) {
+    store.set(MODE_KEY, currentMode).catch(() => {})
+    haptic('light')
+    note(currentMode === 'simple' ? `${tr('modeSimple')} mode` : `${tr('modeAdvanced')} mode`)
+  }
+  if (state) drawChart()
+}
 
 function applyTheme(id, save = true) {
   const t = THEMES.find(x => x.id === id) || THEMES[0]
@@ -1309,6 +1356,7 @@ function renderThemePickers() {
 }
 renderThemePickers()
 applyTheme(currentTheme, false)
+applyMode(currentMode, false)
 const cycleNextTheme = () => {
   const next = THEMES[(THEMES.findIndex(t => t.id === currentTheme) + 1) % THEMES.length]
   applyTheme(next.id, true)
@@ -1436,6 +1484,8 @@ $('autoLockSel').onchange = e => {
 async function boot() {
   const savedLang = await store.get(LANG_KEY)
   applyLang(savedLang || autoRegion.lang, false)
+  const savedMode = await store.get(MODE_KEY)
+  if (savedMode) applyMode(savedMode, false)
   const savedTheme = await store.get(THEME_KEY)
   if (savedTheme && savedTheme !== currentTheme) applyTheme(savedTheme, false)
   const savedHide = await store.get(HIDE_KEY)
@@ -1706,11 +1756,11 @@ function render() {
   $('runwayFill').className = 'runway-fill' + (safe.amount < 0 ? ' short' : '')
 
   $('wallets').innerHTML = [
-    [w.primary, gotymeOf(state), 'fix'],
-    [w.secondary, cashOf(state), 'fix'],
-    [tr('inGoals'), aside, 'plan'],
-    [tr('total'), bal, 'history'],
-  ].map(([n, v, act]) => `<button type="button" class="wallet-tile" data-tile-act="${act}"><span class="w-lbl">${esc(n)}</span><span class="w-val num">${peso(v)}</span></button>`).join('')
+    [w.primary, gotymeOf(state), 'fix', false],
+    [w.secondary, cashOf(state), 'fix', false],
+    [tr('inGoals'), aside, 'plan', true],
+    [tr('total'), bal, 'history', false],
+  ].map(([n, v, act, adv]) => `<button type="button" class="wallet-tile" data-tile-act="${act}" ${adv ? 'data-adv' : ''}><span class="w-lbl">${esc(n)}</span><span class="w-val num">${peso(v)}</span></button>`).join('')
 
   $('starter').hidden = !(state.startBalance === 0 && !state.tx.length && !state.items.length)
 
@@ -2237,6 +2287,7 @@ document.addEventListener('click', e => {
   const d = btn?.dataset
   if (!d) return
   if (d.themeChoice) { applyTheme(d.themeChoice, true); return }
+  if (d.modePick) { applyMode(d.modePick, true); return }
   if (d.tileAct === 'fix') { openBalanceDialog(); return }
   if (d.tileAct === 'plan' || d.tileAct === 'history') { openPage(d.tileAct); return }
   if (d.quickAmt) {

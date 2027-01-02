@@ -2,8 +2,8 @@
 import assert from 'node:assert'
 import { readFileSync } from 'node:fs'
 const code = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/<script id="logic">([\s\S]*?)<\/script>/)[1]
-const { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState } =
-  new Function(code + ';return { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState }')()
+const { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, MODES, normalizeMode, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState } =
+  new Function(code + ';return { defaults, pending, balanceOf, safeToSpend, forecast, dueDate, amountOf, validState, cashOf, gotymeOf, merge, deriveKey, seal, unseal, newSalt, upgrade, spentBy, averageDaily, detach, payLoan, toCsv, CURRENCIES, LANGUAGES, THEMES, MODES, normalizeMode, GOAL_ICONS, currencyOf, walletLabels, detectRegion, isEncryptedBox, goalStats, monthHealth, quickTemplates, demoState }')()
 const today = '2030-01-01'
 const sample = () => ({
   ...defaults(today), startBalance: 1000,
@@ -109,4 +109,7 @@ assert.deepEqual(detectRegion('en-PH', 'Asia/Manila'), { lang: 'en', currency: '
 assert.deepEqual(detectRegion('de-DE', 'Europe/Berlin'), { lang: 'de', currency: 'EUR', wallets: { primary: 'Bank', secondary: 'Cash' } })
 const demoJpy = demoState('2030-02-15', 'JPY')
 assert(validState(demoJpy) && demoJpy.currency === 'JPY' && demoJpy.wallets.primary === 'Bank' && Number.isInteger(demoJpy.startBalance))
+assert.deepEqual(MODES, ['simple', 'advanced'])
+assert.equal(normalizeMode('simple'), 'simple')
+assert.equal(normalizeMode('unknown'), 'advanced')
 console.log('ok')
